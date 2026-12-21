@@ -14,16 +14,20 @@ body{font-family:sans-serif;padding:20px;background:#f9f9f9;display:flex;justify
 .active{display:block}
 #page1{max-width:500px}
 #page1 h1{margin:0 0 16px;padding:0;-webkit-tap-highlight-color:transparent}
-.auth-box{margin:0 auto 18px;padding:10px 12px;max-width:340px;background:#f4f7fb;border:1px solid #d9e2ec;border-radius:6px;font-size:13px;color:#334e68;display:flex;flex-direction:column;gap:8px;align-items:center}
-.auth-actions{display:flex;gap:8px;width:100%;justify-content:center}
-.auth-btn{max-width:180px;padding:8px 12px;font-size:13px;background:#4285F4}
+.auth-box{margin:0 auto 18px;padding:12px;max-width:360px;background:#f4f7fb;border:1px solid #d9e2ec;border-radius:6px;font-size:13px;color:#334e68;display:flex;flex-direction:column;gap:10px;align-items:center}
+.auth-actions{display:flex;flex-wrap:wrap;gap:8px;width:100%;justify-content:center}
+.auth-btn{max-width:220px;padding:9px 14px;font-size:14px;background:#4285F4}
 .auth-btn:hover{background:#3367d6}
-.auth-btn.logout{max-width:100px;background:#6c757d}
+.auth-btn.logout{max-width:110px;background:#6c757d}
 .auth-btn.logout:hover{background:#545b62}
+.auth-btn.admin-mode{background:#28a745}
+.auth-btn.admin-mode:hover{background:#218838}
+.auth-btn.score-mode{background:#17a2b8}
+.auth-btn.score-mode:hover{background:#138496}
 .form-group{margin-bottom:15px;display:flex;flex-direction:column;align-items:center}
 label{display:block;margin-bottom:5px;font-weight:bold}
-input[type=text]{width:100%;max-width:280px;padding:8px;border:none;border-bottom:1px solid #ccc;border-radius:0;text-align:center;text-align-last:center;-webkit-appearance:none;font-size:30px}
-select{width:100%;max-width:280px;padding:4px;border:none;text-align:center;text-align-last:center;-webkit-appearance:none;font-size:30px}
+input[type=text]{width:100%;max-width:280px;padding:8px;border:none;border-bottom:1px solid #ccc;border-radius:0;text-align:center;text-last:center;-webkit-appearance:none;font-size:30px}
+select{width:100%;max-width:280px;padding:4px;border:none;text-align:center;text-last:center;-webkit-appearance:none;font-size:30px}
 button{width:100%;max-width:280px;padding:10px;background:#007bff;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:16px}
 button:hover{background:#0056b3}
 .tab-wrapper{margin:15px 0;display:flex;justify-content:center;gap:15px}
@@ -35,6 +39,8 @@ button:hover{background:#0056b3}
 .bottom-line-input{width:100%;max-width:280px;padding:8px 0;border:none;border-bottom:2px solid #ccc;outline:none;font-size:16px;text-align:center}
 .bottom-line-input:focus{border-bottom-color:#4285F4}
 #scorePage{width:100%;max-width:1200px}
+.score-toolbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px}
+.score-toolbar button{max-width:180px;padding:8px 12px;font-size:14px}
 .score-table-wrapper{width:100%;overflow:visible}
 .score-table{width:100%;border-collapse:collapse;margin-top:15px;table-layout:fixed}
 .score-table th,.score-table td{border:1px solid #ccc;padding:8px 2px;text-align:center;font-size:3.2vw;word-break:break-all}
@@ -100,189 +106,170 @@ button:hover{background:#0056b3}
 </head>
 <body>
 <div id="toastContainer" class="toast-container"></div>
+
 <div id="page1" class="page active">
-<h1 onclick="openScorePage()">일취월장</h1>
-<div id="authBox" class="auth-box">
-  <div id="authStatusText">Google 로그인 확인 중...</div>
-  <div class="auth-actions">
-    <button id="googleSignInBtn" type="button" class="auth-btn" onclick="googleUserLogin()">Google 계정으로 로그인</button>
-    <button id="googleSignOutBtn" type="button" class="auth-btn logout" style="display:none" onclick="userLogout()">로그아웃</button>
-  </div>
-</div>
-<div class="form-group"><select id="dateSelect"></select></div>
-<div class="form-group"><input type="text" id="nickname" placeholder="🔒"></div>
-<button type="button" onclick="validateAndNext()">접속</button>
-</div>
-<div id="page2" class="page">
-<h1 id="displayNickname" style="display:none;"></h1>
-<div class="tab-wrapper">
-<input type="radio" id="tabBasic" name="modeTab" value="basic" checked onchange="switchTab('basic')">
-<input type="radio" id="tabConnect" name="modeTab" value="connect" onchange="switchTab('connect')">
-</div>
-<form id="page2Form">
-  <div id="contentBasic" class="tab-content show">
-    <div id="dynamicBasicContainer"></div>
-  </div>
-  <div id="contentConnect" class="tab-content">
-    <div class="form-group">
-      <input type="text" id="connectInput" class="bottom-line-input" placeholder="👥">
+  <h1 onclick="openScorePage()">일취월장</h1>
+  <div id="authBox" class="auth-box">
+    <div id="authStatusText">Google 로그인 확인 중...</div>
+    <div class="auth-actions">
+      <button id="googleSignInBtn" type="button" class="auth-btn" onclick="googleUserLogin()">구글 로그인</button>
+      <button id="adminScoresBtn" type="button" class="auth-btn score-mode" style="display:none" onclick="openScorePage()">전체 점수 확인</button>
+      <button id="adminPageBtn" type="button" class="auth-btn admin-mode" style="display:none" onclick="openAdminPage()">관리자 페이지</button>
+      <button id="googleSignOutBtn" type="button" class="auth-btn logout" style="display:none" onclick="userLogout()">로그아웃</button>
     </div>
-    <div id="dynamicConnectContainer"></div>
   </div>
-  <div class="form-group" style="margin-top:20px">
-    <button type="button" onclick="submitData()">제출</button>
-  </div>
-  <div id="connectListControls" style="display:none; font-size:15px; margin-top:5px; color:#666;">
-    <span id="connectListToggle" onclick="toggleConnectList()" style="cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;">펼치기</span>
-    <div id="connectNameList" style="display:none; margin-top:8px; font-size:18px; color:#4285F4;"></div>
-  </div>
-</form>
 </div>
+
+<div id="page2" class="page">
+  <h1 id="displayAccountName"></h1>
+  <div class="tab-wrapper">
+    <input type="radio" id="tabBasic" name="modeTab" value="basic" checked onchange="switchTab('basic')">
+    <input type="radio" id="tabConnect" name="modeTab" value="connect" onchange="switchTab('connect')">
+  </div>
+  <form id="page2Form">
+    <div id="contentBasic" class="tab-content show">
+      <div id="dynamicBasicContainer"></div>
+    </div>
+    <div id="contentConnect" class="tab-content">
+      <div class="form-group">
+        <input type="text" id="connectInput" class="bottom-line-input" placeholder="👥">
+      </div>
+      <div id="dynamicConnectContainer"></div>
+    </div>
+    <div class="form-group" style="margin-top:20px">
+      <button type="button" onclick="submitData()">제출</button>
+    </div>
+    <div id="connectListControls" style="display:none; font-size:15px; margin-top:5px; color:#666;">
+      <span id="connectListToggle" onclick="toggleConnectList()" style="cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;">펼치기</span>
+      <div id="connectNameList" style="display:none; margin-top:8px; font-size:18px; color:#4285F4;"></div>
+    </div>
+  </form>
+</div>
+
 <div id="adminView" class="view-container">
-<div class="admin-area">
-<h2>🛠️ 슬롯 그리드 설정</h2>
-<div class="admin-header-row">
-<div class="admin-tabs">
-<button id="adminTabBasic" class="active" onclick="switchAdminTab('basic')">기본 탭</button>
-<button id="adminTabConnect" onclick="switchAdminTab('connect')">연결 탭</button>
+  <div class="score-toolbar">
+    <button type="button" class="score-mode" onclick="openScorePage()">전체 점수 확인</button>
+    <button type="button" onclick="openSubmitPage()">제출 화면</button>
+    <button type="button" class="logout" onclick="userLogout()">로그아웃</button>
+  </div>
+  <div class="admin-area">
+    <h2>🛠️ 슬롯 그리드 설정</h2>
+    <div class="admin-header-row">
+      <div class="admin-tabs">
+        <button id="adminTabBasic" class="active" onclick="switchAdminTab('basic')">기본 탭</button>
+        <button id="adminTabConnect" onclick="switchAdminTab('connect')">연결 탭</button>
+      </div>
+      <div class="matrix-config">
+        <input type="number" id="gridRowsInput" min="1" max="10" value="1" onchange="updateGridSize()">
+        <span>행</span><span>×</span>
+        <input type="number" id="gridColsInput" min="1" max="10" value="1" onchange="updateGridSize()">
+        <span>열</span>
+      </div>
+    </div>
+    <div id="adminGrid" class="admin-grid"></div>
+    <h2 style="margin-top:30px;">📋 그룹 설정</h2>
+    <div id="adminGroupList" class="admin-group-list"></div>
+    <button style="margin-top:10px;max-width:100%;background:#17a2b8;" onclick="openGroupModal()">+ 새 그룹 추가</button>
+  </div>
 </div>
-<div class="matrix-config">
-<input type="number" id="gridRowsInput" min="1" max="10" value="1" onchange="updateGridSize()">
-<span>행</span><span>×</span>
-<input type="number" id="gridColsInput" min="1" max="10" value="1" onchange="updateGridSize()">
-<span>열</span>
-</div>
-</div>
-<div id="adminGrid" class="admin-grid"></div>
-<h2 style="margin-top:30px;">📋 그룹 설정</h2>
-<div id="adminGroupList" class="admin-group-list"></div>
-<button style="margin-top:10px;max-width:100%;background:#17a2b8;" onclick="openGroupModal()">+ 새 그룹 추가</button>
-</div>
-</div>
+
 <div id="slotModal" class="modal-overlay">
-<div class="modal-content">
-<h3>슬롯 설정</h3>
-<input type="hidden" id="slotKeyInput">
-<input type="hidden" id="slotTab">
-<div class="modal-field">
-<label>이모지 (예: ⭐)</label>
-<input type="text" id="slotEmoji">
+  <div class="modal-content">
+    <h3>슬롯 설정</h3>
+    <input type="hidden" id="slotKeyInput">
+    <input type="hidden" id="slotTab">
+    <div class="modal-field"><label>이모지 (예: ⭐)</label><input type="text" id="slotEmoji"></div>
+    <div class="modal-field"><label>항목명</label><input type="text" id="slotTitle" placeholder="생략 가능"></div>
+    <div class="modal-field"><label>기본 점수</label><input type="number" id="slotScore" step="0.5"></div>
+    <div class="modal-field"><label>3일 연속 가산점</label><input type="number" id="slotBonus" step="0.1"></div>
+    <div class="modal-field"><label>소속 그룹</label><select id="slotGroupSelect"></select></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('slotModal')">취소</button>
+      <button class="btn-save" onclick="saveSlotConfig()">저장</button>
+    </div>
+  </div>
 </div>
-<div class="modal-field">
-<label>항목명</label>
-<input type="text" id="slotTitle" placeholder="생략 가능">
-</div>
-<div class="modal-field">
-<label>기본 점수</label>
-<input type="number" id="slotScore" step="0.5">
-</div>
-<div class="modal-field">
-<label>3일 연속 가산점</label>
-<input type="number" id="slotBonus" step="0.1">
-</div>
-<div class="modal-field">
-<label>소속 그룹</label>
-<select id="slotGroupSelect"></select>
-</div>
-<div class="modal-actions">
-<button class="btn-cancel" onclick="closeModal('slotModal')">취소</button>
-<button class="btn-save" onclick="saveSlotConfig()">저장</button>
-</div>
-</div>
-</div>
+
 <div id="groupModal" class="modal-overlay">
-<div class="modal-content">
-<h3>그룹 설정</h3>
-<input type="hidden" id="groupKey">
-<div class="modal-field">
-<label>그룹 아이콘/이름 (예: 📋)</label>
-<input type="text" id="groupTitleInput">
+  <div class="modal-content">
+    <h3>그룹 설정</h3>
+    <input type="hidden" id="groupKey">
+    <div class="modal-field"><label>그룹 아이콘/이름 (예: 📋)</label><input type="text" id="groupTitleInput"></div>
+    <div class="modal-field"><label>할당 총 포인트</label><input type="number" id="groupTotalPoint"></div>
+    <div class="modal-field"><label>일일 커트라인 상승치</label><input type="number" id="groupCutoff" step="0.1"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('groupModal')">취소</button>
+      <button class="btn-save" onclick="saveGroupConfig()">저장 후 반영</button>
+    </div>
+  </div>
 </div>
-<div class="modal-field">
-<label>할당 총 포인트</label>
-<input type="number" id="groupTotalPoint">
-</div>
-<div class="modal-field">
-<label>일일 커트라인 상승치</label>
-<input type="number" id="groupCutoff" step="0.1">
-</div>
-<div class="modal-actions">
-<button class="btn-cancel" onclick="closeModal('groupModal')">취소</button>
-<button class="btn-save" onclick="saveGroupConfig()">저장 후 반영</button>
-</div>
-</div>
-</div>
+
 <div id="scorePage" class="page">
-<h1 id="scoreTitle"></h1>
-<div id="scoreLoading">⌛</div>
-<div id="scoreError" style="display:none"></div>
-<div id="groupScoreWrapper" style="display:none">
-<div class="score-table-wrapper">
-<table class="score-table">
-<thead>
-<tr><th></th><th>🔢</th><th>✂️</th><th>🪙</th></tr>
-</thead>
-<tbody id="groupScoreBody"></tbody>
-<tfoot>
-<tr class="total-row"><td colspan="3">합계</td><td id="totalPoint">0</td></tr>
-</tfoot>
-</table>
+  <div class="score-toolbar">
+    <button type="button" onclick="openSubmitPage()">제출 화면</button>
+    <button id="scoreAdminBtn" type="button" class="admin-mode" style="display:none" onclick="openAdminPage()">관리자 페이지</button>
+    <button type="button" class="logout" onclick="userLogout()">로그아웃</button>
+  </div>
+  <h1 id="scoreTitle"></h1>
+  <div id="scoreLoading">⌛</div>
+  <div id="scoreError" style="display:none"></div>
+  <div id="groupScoreWrapper" style="display:none">
+    <div class="score-table-wrapper">
+      <table class="score-table">
+        <thead><tr><th></th><th>🔢</th><th>✂️</th><th>🪙</th></tr></thead>
+        <tbody id="groupScoreBody"></tbody>
+        <tfoot><tr class="total-row"><td colspan="3">합계</td><td id="totalPoint">0</td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+  <div id="adminScoreWrapper" style="display:none">
+    <div class="score-table-wrapper">
+      <table class="score-table">
+        <thead><tr id="adminScoreHeaderTr"><th></th></tr></thead>
+        <tbody id="adminScoreBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div id="itemScoreWrapper" style="display:none">
+    <div class="score-table-wrapper">
+      <table class="score-table">
+        <thead><tr><th></th><th>🔢</th><th>➕</th><th>🟰</th></tr></thead>
+        <tbody id="itemScoreBody"></tbody>
+        <tfoot><tr class="total-row"><td colspan="3">합계</td><td id="itemScoreTotal">0</td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+  <div id="connectScoreWrapper" style="display:none">
+    <div class="score-table-wrapper">
+      <table class="score-table">
+        <thead><tr id="connectScoreHeaderTr"><th>👥</th></tr></thead>
+        <tbody id="connectScoreBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div id="calendarScoreWrapper" style="display:none">
+    <div class="section-title" id="calendarHeader"></div>
+    <div id="scoreCalendar">
+      <div class="calendar-week"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+      <div id="calendarBody"></div>
+    </div>
+  </div>
 </div>
-</div>
-<div id="adminScoreWrapper" style="display:none">
-<div class="score-table-wrapper">
-<table class="score-table">
-<thead><tr id="adminScoreHeaderTr"><th></th></tr></thead>
-<tbody id="adminScoreBody"></tbody>
-</table>
-</div>
-</div>
-<div id="itemScoreWrapper" style="display:none">
-<div class="score-table-wrapper">
-<table class="score-table">
-<thead>
-<tr><th></th><th>🔢</th><th>➕</th><th>🟰</th></tr>
-</thead>
-<tbody id="itemScoreBody"></tbody>
-<tfoot>
-<tr class="total-row"><td colspan="3">합계</td><td id="itemScoreTotal">0</td></tr>
-</tfoot>
-</table>
-</div>
-</div>
-<div id="connectScoreWrapper" style="display:none">
-<div class="score-table-wrapper">
-<table class="score-table">
-<thead><tr id="connectScoreHeaderTr"><th>👥</th></tr></thead>
-<tbody id="connectScoreBody"></tbody>
-</table>
-</div>
-</div>
-<div id="calendarScoreWrapper" style="display:none">
-<div class="section-title" id="calendarHeader"></div>
-<div id="scoreCalendar">
-<div class="calendar-week">
-<div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div>
-</div>
-<div id="calendarBody"></div>
-</div>
-</div>
-</div>
+
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getDatabase,ref,get,set} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
- const firebaseConfig = {
-    apiKey: "AIzaSyC8xsAxZjQgxOWWKM9RDLmU0ITTOEfKp48",
-    authDomain: "test-3af32.firebaseapp.com",
-    databaseURL: "https://test-3af32-default-rtdb.asia-southeast1.firebasedatabase.app",
-    projectId: "test-3af32",
-    storageBucket: "test-3af32.firebasestorage.app",
-    messagingSenderId: "111992303281",
-    appId: "1:111992303281:web:212fdcc26203dcb403fc90"
-  };
-
+const firebaseConfig={
+  apiKey:"AIzaSyAYUq6BCa39HI8tWYLKiYNvlS6b2izHFF0",
+  authDomain:"lightreport-30061.firebaseapp.com",
+  databaseURL:"https://lightreport-30061-default-rtdb.firebaseio.com",
+  projectId:"lightreport-30061",
+  storageBucket:"lightreport-30061.firebasestorage.app",
+  messagingSenderId:"959832453860",
+  appId:"1:959832453860:web:95979455a6a14d3ec7b2f1"
+};
 const app=initializeApp(firebaseConfig);
 const db=getDatabase(app);
 const auth=getAuth(app);
@@ -290,12 +277,24 @@ const googleProvider=new GoogleAuthProvider();
 googleProvider.setCustomParameters({prompt:"select_account"});
 
 const ADMIN_EMAIL="choi.june.7@gmail.com";
-let currentUser=null,currentNickname="",currentDate="",currentAdminTab="basic";
+let currentUser=null,currentAccount={role:"user",name:"",key:""},currentAdminTab="basic";
 let appConfig={items:{},groups:{},layout:{}},configLoaded=false;
 const now0=new Date();
 const currentMonthKey=`${now0.getFullYear()}-${String(now0.getMonth()+1).padStart(2,"0")}`;
 let selectedScoreMonths=new Set([currentMonthKey]);
 let currentMonthlyStats={};
+let autoRoutedOnce=false;
+
+function todayKey(){
+  const d=new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+function escapeDbKey(v){
+  return String(v??"").replace(/\./g,"．").replace(/#/g,"＃").replace(/\$/g,"＄").replace(/\[/g,"［").replace(/\]/g,"］").replace(/\//g,"／");
+}
+function emailToAccountKey(email){
+  return String(email||"").trim().toLowerCase().replace(/\./g,",");
+}
 
 function formatAuthError(error){
   switch(error?.code){
@@ -309,34 +308,74 @@ function formatAuthError(error){
   }
 }
 
+function isAuthenticated(){return !!currentUser;}
+function isAdminAuthenticated(){return currentAccount.role==="admin";}
+function isViewerAuthenticated(){return currentAccount.role==="viewer";}
+
 function renderAuthUI(){
   const status=document.getElementById("authStatusText");
   const signInBtn=document.getElementById("googleSignInBtn");
   const signOutBtn=document.getElementById("googleSignOutBtn");
+  const adminScoresBtn=document.getElementById("adminScoresBtn");
+  const adminPageBtn=document.getElementById("adminPageBtn");
+  const scoreAdminBtn=document.getElementById("scoreAdminBtn");
   if(!status||!signInBtn||!signOutBtn)return;
+
   if(currentUser){
-    const role=isAdminAuthenticated()?"관리자":"인증됨";
-    status.textContent=`${currentUser.email||currentUser.displayName||"Google 계정"} (${role})`;
+    const label=currentAccount.name||currentUser.displayName||currentUser.email||"Google 계정";
+    const roleLabel=isAdminAuthenticated()?"관리자":isViewerAuthenticated()?"열람자":"사용자";
+    status.textContent=`${label} (${roleLabel})`;
     signInBtn.style.display="none";
     signOutBtn.style.display="inline-block";
+    adminScoresBtn.style.display=isAdminAuthenticated()?"inline-block":"none";
+    adminPageBtn.style.display=isAdminAuthenticated()?"inline-block":"none";
+    if(scoreAdminBtn)scoreAdminBtn.style.display=isAdminAuthenticated()?"inline-block":"none";
   }else{
     status.textContent="Google 로그인이 필요합니다.";
     signInBtn.style.display="inline-block";
     signOutBtn.style.display="none";
+    adminScoresBtn.style.display="none";
+    adminPageBtn.style.display="none";
+    if(scoreAdminBtn)scoreAdminBtn.style.display="none";
   }
 }
 
-function isAuthenticated(){return !!currentUser;}
-function isAdminAuthenticated(){return !!(currentUser?.email&&currentUser.email.toLowerCase()===ADMIN_EMAIL.toLowerCase());}
+async function resolveAccountFromDB(user){
+  const email=(user?.email||"").trim().toLowerCase();
+  const fallbackName=user?.displayName||email||"Google 계정";
+  const fallbackRole=email===ADMIN_EMAIL.toLowerCase()?"admin":"user";
+  if(!email)return{role:fallbackRole,name:fallbackName,key:escapeDbKey(fallbackName)};
+
+  const key=emailToAccountKey(email);
+  try{
+    const snap=await get(ref(db,`accountnames/${key}`));
+    if(snap.exists()){
+      const v=snap.val();
+      if(typeof v==="string"){
+        return{role:fallbackRole,name:v||fallbackName,key:escapeDbKey(v||email)};
+      }
+      if(v&&typeof v==="object"){
+        const role=v.role==="admin"||v.role==="viewer"||v.role==="user"?v.role:fallbackRole;
+        const name=String(v.name||v.displayName||fallbackName).trim()||fallbackName;
+        return{role,name,key:escapeDbKey(name)};
+      }
+    }
+  }catch(e){
+    console.warn("accountnames 조회 실패, 기본값 사용:",e);
+  }
+  return{role:fallbackRole,name:fallbackName,key:escapeDbKey(email)};
+}
 
 window.googleUserLogin=async()=>{
   try{
     const result=await signInWithPopup(auth,googleProvider);
     currentUser=result.user||null;
+    currentAccount=await resolveAccountFromDB(currentUser);
     renderAuthUI();
     if(currentUser){
-      try{await loadConfigFromFirebase();}catch(e){showToast(e.message);}
-      showToast("Google 로그인 완료","success");
+      await loadConfigFromFirebase();
+      await routeAfterLogin(true);
+      showToast("구글 로그인 완료","success");
       return true;
     }
     return false;
@@ -346,29 +385,13 @@ window.googleUserLogin=async()=>{
   }
 };
 
-window.googleAdminLogin=async()=>{
-  const ok=await window.googleUserLogin();
-  if(!ok)return false;
-  if(!isAdminAuthenticated()){
-    await signOut(auth);
-    currentUser=null;
-    configLoaded=false;
-    renderAuthUI();
-    showToast("관리자 계정이 아닙니다.","error");
-    return false;
-  }
-  showToast("관리자 로그인 성공","success");
-  return true;
-};
-
-window.googleLogin=window.googleAdminLogin;
-
 window.userLogout=async()=>{
   try{
     await signOut(auth);
     currentUser=null;
-    currentNickname="";
+    currentAccount={role:"user",name:"",key:""};
     configLoaded=false;
+    autoRoutedOnce=false;
     renderAuthUI();
     document.querySelectorAll(".page,.view-container").forEach(el=>el.classList.remove("active"));
     document.getElementById("page1").classList.add("active");
@@ -377,32 +400,48 @@ window.userLogout=async()=>{
     showToast("로그아웃 실패","error");
   }
 };
-window.adminLogout=window.userLogout;
 
-async function requireUserAuthentication(){
-  if(isAuthenticated())return true;
-  return await window.googleUserLogin();
-}
-
-async function requireAdminAuthentication(){
-  if(isAdminAuthenticated())return true;
-  return await window.googleAdminLogin();
+async function routeAfterLogin(force=false){
+  if(!currentUser)return;
+  if(!configLoaded)await loadConfigFromFirebase();
+  if(isAdminAuthenticated()){
+    // 관리자는 page1에서 '전체 점수 확인' 또는 '관리자 페이지'를 선택 가능
+    if(force){
+      document.querySelectorAll(".page,.view-container").forEach(el=>el.classList.remove("active"));
+      document.getElementById("page1").classList.add("active");
+    }
+    return;
+  }
+  if(isViewerAuthenticated()){
+    await window.openScorePage();
+    return;
+  }
+  await window.openSubmitPage();
 }
 
 onAuthStateChanged(auth,async user=>{
   currentUser=user||null;
-  renderAuthUI();
   if(currentUser){
-    try{await loadConfigFromFirebase();}catch(e){showToast(e.message);}
+    currentAccount=await resolveAccountFromDB(currentUser);
+    renderAuthUI();
+    try{
+      await loadConfigFromFirebase();
+      if(!autoRoutedOnce){
+        autoRoutedOnce=true;
+        await routeAfterLogin(false);
+      }
+    }catch(e){showToast(e.message);}
   }else{
+    currentAccount={role:"user",name:"",key:""};
     configLoaded=false;
+    renderAuthUI();
   }
 });
 
-window.onload=()=>{createDateOptions();renderAuthUI();};
+window.onload=()=>{renderAuthUI();};
 
 async function loadConfigFromFirebase(){
-  if(!isAuthenticated())throw new Error("Google 로그인이 필요합니다.");
+  if(!isAuthenticated())throw new Error("구글 로그인이 필요합니다.");
   const s=await get(ref(db,"config"));
   if(!s.exists())throw new Error("데이터가 없습니다.");
   const v=s.val();
@@ -411,114 +450,27 @@ async function loadConfigFromFirebase(){
   configLoaded=true;
 }
 
-function createDateOptions(){
-  const s=document.getElementById("dateSelect");
-  if(!s||s.options.length)return;
-  ["오늘","1일전","2일전","3일전"].forEach((label,i)=>{
-    const d=new Date();
-    d.setDate(d.getDate()-i);
-    const date=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-    const o=document.createElement("option");
-    o.value=date;
-    o.textContent=`${label}(${date})`;
-    s.appendChild(o);
-  });
-}
-
-async function checkValidNickname(n){const s=await get(ref(db,`validNicknames/${n}`));return s.exists()&&s.val()===true;}
-async function checkAdminNickname(n){const s=await get(ref(db,`adminNicknames/${n}`));return s.exists()&&s.val()===true;}
-async function checkScoreViewNickname(n){const s=await get(ref(db,`scoreViewNicknames/${n}`));return s.exists()&&s.val()===true;}
-function getMonthKey(date){return String(date).slice(0,7);}
-function monthLabel(key){return key;}
-function monthLastDay(key){const[y,m]=key.split("-").map(Number);return new Date(y,m,0).getDate();}
-function monthCutoffDay(key){return key===currentMonthKey?new Date().getDate():monthLastDay(key);}
-async function loadRecordMonths(){
-  const s=await get(ref(db,"records")),records=s.exists()?s.val()||{}:{};
-  const months=new Set([currentMonthKey]);
-  Object.keys(records).forEach(d=>{if(/^\d{4}-\d{2}-\d{2}$/.test(d))months.add(d.slice(0,7));});
-  return [...months].sort((a,b)=>b.localeCompare(a));
-}
-
-window.toggleScoreMonthSelect=async()=>{
-  const cell=document.getElementById("scoreMonthCell");
-  if(!cell)return;
-  const old=document.getElementById("scoreMonthPicker");
-  if(old){old.remove();await loadScores();return;}
-  try{
-    const months=await loadRecordMonths();
-    const panel=document.createElement("div");
-    panel.id="scoreMonthPicker";
-    panel.addEventListener("click",e=>e.stopPropagation());
-    panel.style.cssText="position:absolute;z-index:9999;top:100%;left:0;min-width:190px;max-height:280px;overflow:auto;padding:10px;background:#fff;color:#222;border:1px solid #bbb;border-radius:8px;box-shadow:0 4px 14px #0003;text-align:left;";
-    const title=document.createElement("div");
-    title.textContent="God Bless You";
-    title.style.cssText="font-weight:bold;margin-bottom:8px";
-    panel.appendChild(title);
-    months.forEach(m=>{
-      const label=document.createElement("label");
-      label.style.cssText="display:flex;align-items:center;gap:8px;padding:5px 0;white-space:nowrap;cursor:pointer";
-      const cb=document.createElement("input");
-      cb.type="checkbox";cb.value=m;cb.checked=selectedScoreMonths.has(m);
-      cb.onchange=()=>cb.checked?selectedScoreMonths.add(m):selectedScoreMonths.delete(m);
-      const text=document.createElement("span");
-      text.textContent=monthLabel(m);
-      label.append(cb,text);panel.appendChild(label);
-    });
-    cell.style.position="relative";cell.appendChild(panel);
-  }catch(e){console.error(e);showToast("월 목록을 불러오지 못했습니다.");}
+window.openSubmitPage=async()=>{
+  if(!isAuthenticated()&&!await window.googleUserLogin())return;
+  if(!configLoaded)await loadConfigFromFirebase();
+  document.getElementById("displayAccountName").textContent=currentAccount.name;
+  renderPage2Checkboxes();
+  document.querySelectorAll(".page,.view-container").forEach(el=>el.classList.remove("active"));
+  document.getElementById("page2").classList.add("active");
 };
 
-document.addEventListener("click",async e=>{
-  const panel=document.getElementById("scoreMonthPicker");
-  const cell=document.getElementById("scoreMonthCell");
-  if(panel&&!panel.contains(e.target)&&(!cell||!cell.contains(e.target))){
-    panel.remove();
-    await loadScores();
-  }
-});
-
-function updateScoreMonthHeader(){
-  const cell=document.getElementById("scoreMonthCell");
-  if(!cell)return;
-  cell.innerHTML="";
-  const months=[...selectedScoreMonths].sort();
-  cell.textContent="";
-  cell.title=months.map(monthLabel).join(", ");
-  cell.style.cssText+=";cursor:pointer;position:relative;white-space:nowrap";
-  cell.onclick=window.toggleScoreMonthSelect;
-}
-
-async function renderAdminMonthList(){const el=document.getElementById("adminMonthList");if(el)el.innerHTML="";}
-window.toggleMonth=async()=>showToast("월 활성화/비활성화 기능은 제거되었습니다.");
-
-window.validateAndNext=async()=>{
-  if(!await requireUserAuthentication())return;
-  const n=document.getElementById("nickname").value.trim(),date=document.getElementById("dateSelect").value;
-  if(!n)return showToast("입력해주세요!");
-  try{
-    const isAdmin=await checkAdminNickname(n),isViewer=await checkScoreViewNickname(n),valid=await checkValidNickname(n);
-    if(!isAdmin&&!isViewer&&!valid)return showToast("유효하지 않음");
-    if(isAdmin&&!await requireAdminAuthentication())return;
-    currentNickname=n;currentDate=date;
-    if(!configLoaded)await loadConfigFromFirebase();
-    document.querySelectorAll(".page,.view-container").forEach(el=>el.classList.remove("active"));
-    if(isAdmin){
-      if(!isAdminAuthenticated())return showToast("관리자 Google 로그인이 필요합니다.");
-      document.getElementById("adminView").classList.add("active");
-      const l=appConfig.layout.basic;
-      if(!l)throw new Error("데이터가 없습니다.");
-      document.getElementById("gridRowsInput").value=l.rows;
-      document.getElementById("gridColsInput").value=l.cols;
-      window.renderAdminGrid("basic");window.renderAdminGroupList();await renderAdminMonthList();
-    }else if(isViewer){
-      document.getElementById("scorePage").classList.add("active");
-      await loadScores();
-    }else{
-      document.getElementById("displayNickname").textContent=n;
-      renderPage2Checkboxes();
-      document.getElementById("page2").classList.add("active");
-    }
-  }catch(e){console.error(e);showToast(e.message);}
+window.openAdminPage=async()=>{
+  if(!isAuthenticated()&&!await window.googleUserLogin())return;
+  if(!isAdminAuthenticated())return showToast("관리자 계정이 아닙니다.","error");
+  if(!configLoaded)await loadConfigFromFirebase();
+  const l=appConfig.layout.basic;
+  if(!l)throw new Error("데이터가 없습니다.");
+  document.getElementById("gridRowsInput").value=l.rows;
+  document.getElementById("gridColsInput").value=l.cols;
+  window.renderAdminGrid("basic");
+  window.renderAdminGroupList();
+  document.querySelectorAll(".page,.view-container").forEach(el=>el.classList.remove("active"));
+  document.getElementById("adminView").classList.add("active");
 };
 
 function renderPage2Checkboxes(){
@@ -560,47 +512,44 @@ function resetFormInputs(){document.querySelectorAll("#page2Form input[type='che
 function getCurrentTab(){return document.getElementById("tabBasic").checked?"basic":"connect";}
 
 window.submitData=async()=>{
-  if(!await requireUserAuthentication())return;
-  if(!currentNickname)return showToast("등록되지 않았습니다.");
-  const isAdmin=await checkAdminNickname(currentNickname),isViewer=await checkScoreViewNickname(currentNickname);
-  if(isViewer&&!isAdmin)return showToast("-");
+  if(!isAuthenticated()&&!await window.googleUserLogin())return;
+  if(isViewerAuthenticated())return showToast("열람자 계정입니다.");
+  const date=todayKey();
+  const userKey=currentAccount.key;
   try{
     if(getCurrentTab()==="basic"){
       const items=Object.values(appConfig.items).filter(i=>i.tab==="basic"),checked=items.filter(i=>document.getElementById(`item_${i.key}`)?.checked);
       if(!checked.length)return showToast("항목을 입력해주세요.");
       const data={};items.forEach(i=>data[i.key]=document.getElementById(`item_${i.key}`)?.checked?1:0);
-      await set(ref(db,`records/${currentDate}/${currentNickname}/basic`),data);
+      await set(ref(db,`records/${date}/${userKey}/basic`),data);
     }else{
       const name=document.getElementById("connectInput")?.value.trim()||"";
       if(!name)return showToast("대상을 입력해주세요.");
       const items=Object.values(appConfig.items).filter(i=>i.tab==="connect"),checked=items.filter(i=>document.getElementById(`item_${i.key}`)?.checked);
       if(!checked.length)return showToast("항목을 입력해주세요.");
       const data={connectName:name};items.forEach(i=>data[i.key]=document.getElementById(`item_${i.key}`)?.checked?1:0);
-      const key=name.replace(/\./g,"．").replace(/#/g,"＃").replace(/\$/g,"＄").replace(/\[/g,"［").replace(/\]/g,"］").replace(/\//g,"／");
-      await set(ref(db,`records/${currentDate}/${currentNickname}/connect/${key}`),data);
+      const key=escapeDbKey(name);
+      await set(ref(db,`records/${date}/${userKey}/connect/${key}`),data);
     }
-    showToast("저장","success");resetFormInputs();document.getElementById("tabBasic").checked=true;switchTab("basic");
+    showToast("저장 완료 · 전체 현황으로 이동","success");
+    resetFormInputs();
+    document.getElementById("tabBasic").checked=true;
+    switchTab("basic");
+    await window.openScorePage();
   }catch(e){console.error(e);showToast(e.message,"error");}
 };
 
 window.openScorePage=async()=>{
-  if(!await requireUserAuthentication())return;
-  const input=document.getElementById("nickname").value.trim();
-  if(!currentNickname){
-    if(!input)return showToast("입력해주세요!");
-    try{
-      const a=await checkAdminNickname(input),v=await checkScoreViewNickname(input),ok=await checkValidNickname(input);
-      if(!a&&!v&&!ok)return showToast("유효하지 않음");
-      if(a&&!await requireAdminAuthentication())return;
-      currentNickname=input;
-    }catch(e){showToast("확인 중 오류가 발생했습니다.");return;}
-  }
-  document.getElementById("page1").classList.remove("active");
-  document.getElementById("page2").classList.remove("active");
-  document.getElementById("adminView").classList.remove("active");
+  if(!isAuthenticated()&&!await window.googleUserLogin())return;
+  document.querySelectorAll(".page,.view-container").forEach(el=>el.classList.remove("active"));
   document.getElementById("scorePage").classList.add("active");
-  const title=document.getElementById("scoreTitle"),a=await checkAdminNickname(currentNickname),v=await checkScoreViewNickname(currentNickname);
-  if(a||v)title.style.display="none";else{title.style.display="block";title.textContent=currentNickname;}
+  const title=document.getElementById("scoreTitle");
+  if(isAdminAuthenticated()||isViewerAuthenticated()){
+    title.style.display="none";
+  }else{
+    title.style.display="block";
+    title.textContent=currentAccount.name;
+  }
   await loadScores();
 };
 
@@ -611,21 +560,71 @@ function isConsecutivePreviousDate(prev,cur){if(!prev)return false;return (new D
 function getBasicValue(userData,key){return typeof userData?.basic?.[key]==="number"?userData.basic[key]:0;}
 function getConnectValue(data,key){return typeof data?.[key]==="number"?data[key]:0;}
 function getConnectEntries(userData){if(!userData?.connect)return[];return Object.entries(userData.connect).map(([key,data])=>({key,connectName:data?.connectName||key,data:data||{}}));}
-function calculateAllStreakBonuses(records,nickname,monthFilter=""){const bonuses=createEmptyBonus(),basic=Object.values(appConfig.items).filter(i=>i.tab==="basic").map(i=>i.key),connect=Object.values(appConfig.items).filter(i=>i.tab==="connect").map(i=>i.key),dates=Object.keys(records||{}).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort(),streak={};basic.forEach(k=>streak[k]=0);let previous="";dates.forEach(date=>{const user=records[date]?.[nickname];basic.forEach(k=>{const v=getBasicValue(user,k);if(v===1&&isConsecutivePreviousDate(previous,date))streak[k]++;else if(v===1)streak[k]=1;else streak[k]=0;if(v===1&&streak[k]%3===0&&(!monthFilter||getMonthKey(date)===monthFilter))bonuses[k]+=Number(appConfig.items[k]?.streakBonus||0);});previous=date;});const cs={},last={};connect.forEach(k=>{cs[k]={};last[k]={};});dates.forEach(date=>{getConnectEntries(records[date]?.[nickname]).forEach(entry=>connect.forEach(k=>{const name=entry.connectName;if(!cs[k][name])cs[k][name]=0;const v=getConnectValue(entry.data,k),prev=last[k][name]||"";if(v===1&&isConsecutivePreviousDate(prev,date))cs[k][name]++;else if(v===1)cs[k][name]=1;else cs[k][name]=0;if(v===1&&cs[k][name]%3===0&&(!monthFilter||getMonthKey(date)===monthFilter))bonuses[k]+=Number(appConfig.items[k]?.streakBonus||0);last[k][name]=date;}));});return bonuses;}
+function getMonthKey(date){return String(date).slice(0,7);}
+function monthLabel(key){return key;}
+function monthLastDay(key){const[y,m]=key.split("-").map(Number);return new Date(y,m,0).getDate();}
+function monthCutoffDay(key){return key===currentMonthKey?new Date().getDate():monthLastDay(key);}
+async function loadRecordMonths(){
+  const s=await get(ref(db,"records")),records=s.exists()?s.val()||{}:{};
+  const months=new Set([currentMonthKey]);
+  Object.keys(records).forEach(d=>{if(/^\d{4}-\d{2}-\d{2}$/.test(d))months.add(d.slice(0,7));});
+  return [...months].sort((a,b)=>b.localeCompare(a));
+}
+
+function calculateAllStreakBonuses(records,userKey,monthFilter=""){
+  const bonuses=createEmptyBonus(),basic=Object.values(appConfig.items).filter(i=>i.tab==="basic").map(i=>i.key),connect=Object.values(appConfig.items).filter(i=>i.tab==="connect").map(i=>i.key),dates=Object.keys(records||{}).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort(),streak={};
+  basic.forEach(k=>streak[k]=0);
+  let previous="";
+  dates.forEach(date=>{
+    const user=records[date]?.[userKey];
+    basic.forEach(k=>{
+      const v=getBasicValue(user,k);
+      if(v===1&&isConsecutivePreviousDate(previous,date))streak[k]++;else if(v===1)streak[k]=1;else streak[k]=0;
+      if(v===1&&streak[k]%3===0&&(!monthFilter||getMonthKey(date)===monthFilter))bonuses[k]+=Number(appConfig.items[k]?.streakBonus||0);
+    });
+    previous=date;
+  });
+  const cs={},last={};
+  connect.forEach(k=>{cs[k]={};last[k]={};});
+  dates.forEach(date=>{
+    getConnectEntries(records[date]?.[userKey]).forEach(entry=>connect.forEach(k=>{
+      const name=entry.connectName;
+      if(!cs[k][name])cs[k][name]=0;
+      const v=getConnectValue(entry.data,k),prev=last[k][name]||"";
+      if(v===1&&isConsecutivePreviousDate(prev,date))cs[k][name]++;else if(v===1)cs[k][name]=1;else cs[k][name]=0;
+      if(v===1&&cs[k][name]%3===0&&(!monthFilter||getMonthKey(date)===monthFilter))bonuses[k]+=Number(appConfig.items[k]?.streakBonus||0);
+      last[k][name]=date;
+    }));
+  });
+  return bonuses;
+}
 function addUserDayToCounts(counts,user){Object.values(appConfig.items).forEach(item=>{if(item.tab==="basic")counts[item.key]=(counts[item.key]||0)+getBasicValue(user,item.key);});getConnectEntries(user).forEach(entry=>Object.values(appConfig.items).filter(i=>i.tab==="connect").forEach(item=>counts[item.key]=(counts[item.key]||0)+getConnectValue(entry.data,item.key)));}
-function calculateGroupScore(nickname,groupKey,counts,bonuses){let score=0;Object.values(appConfig.items).filter(i=>i.group===groupKey).forEach(item=>{score+=(counts[nickname]?.[item.key]||0)*Number(item.score||0);score+=bonuses[nickname]?.[item.key]||0;});return score;}
-function calculateAllGroupScore(nickname,counts,bonuses){return Object.keys(appConfig.groups).reduce((sum,key)=>sum+calculateGroupScore(nickname,key,counts,bonuses),0);}
-function calculateZeroCount(nickname,counts){return Object.values(counts[nickname]||{}).filter(v=>v===0).length;}
-function createRanking(nicknames,groupKey,counts,bonuses){const ranking=nicknames.map(n=>({nickname:n,score:calculateGroupScore(n,groupKey,counts,bonuses),totalScore:calculateAllGroupScore(n,counts,bonuses),zeroCount:calculateZeroCount(n,counts)}));ranking.sort((a,b)=>b.score-a.score||b.totalScore-a.totalScore||a.zeroCount-b.zeroCount||a.nickname.localeCompare(b.nickname));return ranking;}
-function buildMonthlyStats(records,nicknames){const stats={};[...selectedScoreMonths].sort().forEach(month=>{const counts={},bonuses={};nicknames.forEach(n=>{counts[n]=createEmptyCounts();bonuses[n]=calculateAllStreakBonuses(records,n,month);});Object.keys(records||{}).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&getMonthKey(d)===month).sort().forEach(date=>nicknames.forEach(n=>addUserDayToCounts(counts[n],records[date]?.[n])));stats[month]={counts,bonuses,cutoffDay:monthCutoffDay(month)};});return stats;}
-function aggregateMonthlyStats(stats,nicknames){const counts={},bonuses={};nicknames.forEach(n=>{counts[n]=createEmptyCounts();bonuses[n]=createEmptyBonus();});Object.values(stats).forEach(s=>nicknames.forEach(n=>Object.keys(counts[n]).forEach(k=>{counts[n][k]+=s.counts[n]?.[k]||0;bonuses[n][k]+=s.bonuses[n]?.[k]||0;})));return{counts,bonuses};}
-function calculateMonthlyGroupPoints(nickname,nicknames,groupKey,stats){let points=0;Object.values(stats).forEach(s=>{const group=appConfig.groups[groupKey];if(!group)return;const ranking=createRanking(nicknames,groupKey,s.counts,s.bonuses),cutoff=Number(group.dailyCutoff||0)*s.cutoffDay,qualified=ranking.filter(u=>u.score>=cutoff),index=qualified.findIndex(u=>u.nickname===nickname);if(index>=0)points+=calculatePoint(Number(group.totalPoint||0),index+1,qualified.length);});return Math.round(points);}
-function calculateUserTotalPoint(nickname,nicknames){return Object.keys(appConfig.groups).reduce((sum,key)=>sum+calculateMonthlyGroupPoints(nickname,nicknames,key,currentMonthlyStats),0);}
+function calculateGroupScore(userKey,groupKey,counts,bonuses){let score=0;Object.values(appConfig.items).filter(i=>i.group===groupKey).forEach(item=>{score+=(counts[userKey]?.[item.key]||0)*Number(item.score||0);score+=bonuses[userKey]?.[item.key]||0;});return score;}
+function calculateAllGroupScore(userKey,counts,bonuses){return Object.keys(appConfig.groups).reduce((sum,key)=>sum+calculateGroupScore(userKey,key,counts,bonuses),0);}
+function calculateZeroCount(userKey,counts){return Object.values(counts[userKey]||{}).filter(v=>v===0).length;}
+function createRanking(users,groupKey,counts,bonuses){const ranking=users.map(u=>({user:u,score:calculateGroupScore(u,groupKey,counts,bonuses),totalScore:calculateAllGroupScore(u,counts,bonuses),zeroCount:calculateZeroCount(u,counts)}));ranking.sort((a,b)=>b.score-a.score||b.totalScore-a.totalScore||a.zeroCount-b.zeroCount||a.user.localeCompare(b.user));return ranking;}
+function buildMonthlyStats(records,users){const stats={};[...selectedScoreMonths].sort().forEach(month=>{const counts={},bonuses={};users.forEach(u=>{counts[u]=createEmptyCounts();bonuses[u]=calculateAllStreakBonuses(records,u,month);});Object.keys(records||{}).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&getMonthKey(d)===month).sort().forEach(date=>users.forEach(u=>addUserDayToCounts(counts[u],records[date]?.[u])));stats[month]={counts,bonuses,cutoffDay:monthCutoffDay(month)};});return stats;}
+function aggregateMonthlyStats(stats,users){const counts={},bonuses={};users.forEach(u=>{counts[u]=createEmptyCounts();bonuses[u]=createEmptyBonus();});Object.values(stats).forEach(s=>users.forEach(u=>Object.keys(counts[u]).forEach(k=>{counts[u][k]+=s.counts[u]?.[k]||0;bonuses[u][k]+=s.bonuses[u]?.[k]||0;})));return{counts,bonuses};}
+function calculateMonthlyGroupPoints(userKey,users,groupKey,stats){let points=0;Object.values(stats).forEach(s=>{const group=appConfig.groups[groupKey];if(!group)return;const ranking=createRanking(users,groupKey,s.counts,s.bonuses),cutoff=Number(group.dailyCutoff||0)*s.cutoffDay,qualified=ranking.filter(x=>x.score>=cutoff),index=qualified.findIndex(x=>x.user===userKey);if(index>=0)points+=calculatePoint(Number(group.totalPoint||0),index+1,qualified.length);});return Math.round(points);}
+function calculateUserTotalPoint(userKey,users){return Object.keys(appConfig.groups).reduce((sum,key)=>sum+calculateMonthlyGroupPoints(userKey,users,key,currentMonthlyStats),0);}
 function calculateMonthlyGroupCutoffSum(groupKey,stats){return Object.values(stats).reduce((sum,s)=>sum+Number(appConfig.groups[groupKey]?.dailyCutoff||0)*s.cutoffDay,0);}
 function escapeHtml(v){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}
-function calculateConnectTotalsForNickname(records,nickname){const totals={},items=Object.values(appConfig.items).filter(i=>i.tab==="connect");Object.keys(records||{}).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&selectedScoreMonths.has(getMonthKey(d))).forEach(date=>getConnectEntries(records[date]?.[nickname]).forEach(entry=>{if(!totals[entry.connectName]){totals[entry.connectName]={};items.forEach(i=>totals[entry.connectName][i.key]=0);}items.forEach(i=>totals[entry.connectName][i.key]+=getConnectValue(entry.data,i.key));}));return totals;}
-function createCalendarHtml(records,nickname){const month=[...selectedScoreMonths].sort().at(-1)||currentMonthKey,[year,m]=month.split("-").map(Number),lastDay=new Date(year,m,0).getDate(),first=new Date(year,m-1,1).getDay(),daily={};for(let day=1;day<=lastDay;day++){const data=records[`${month}-${String(day).padStart(2,"0")}`]?.[nickname];let score=0;Object.values(appConfig.items).forEach(i=>{if(i.tab==="basic")score+=getBasicValue(data,i.key)*Number(i.score||0);});getConnectEntries(data).forEach(e=>Object.values(appConfig.items).filter(i=>i.tab==="connect").forEach(i=>score+=getConnectValue(e.data,i.key)*Number(i.score||0)));daily[day]=score;}let html="<div class=\"calendar-week\"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>",row="";for(let i=0;i<first;i++)row+='<div class="calendar-day empty"></div>';for(let d=1;d<=lastDay;d++){const score=daily[d]||0;row+=`<div class="calendar-day"><div class="calendar-date">${d}일</div><div class="calendar-score ${score===0?"zero":""}">${score===0?"-":score.toLocaleString()}</div></div>`;if((first+d)%7===0&&d!==lastDay){html+=`<div class="calendar-row">${row}</div>`;row="";}}if((first+lastDay)%7!==0)for(let i=(first+lastDay)%7;i<7;i++)row+='<div class="calendar-day empty"></div>';return html+`<div class="calendar-row">${row}</div>`;}
-function createNicknameDetailHtml(nickname,records,nicknames,counts,bonuses){let itemTotal=0,itemRows="";Object.values(appConfig.items).forEach(i=>{const base=(counts[nickname]?.[i.key]||0)*Number(i.score||0),bonus=bonuses[nickname]?.[i.key]||0;itemTotal+=base+bonus;itemRows+=`<tr><td>${escapeHtml(i.emoji)} ${escapeHtml(i.title||"")}</td><td class="score-number">${base.toLocaleString()}</td><td class="score-number">${bonus.toLocaleString()}</td><td class="score-number">${(base+bonus).toLocaleString()}</td></tr>`;});let groupRows="",pointTotal=0;Object.keys(appConfig.groups).forEach(key=>{const g=appConfig.groups[key],ranking=createRanking(nicknames,key,counts,bonuses),me=ranking.find(x=>x.nickname===nickname),point=calculateMonthlyGroupPoints(nickname,nicknames,key,currentMonthlyStats),cutoff=calculateMonthlyGroupCutoffSum(key,currentMonthlyStats);pointTotal+=point;groupRows+=`<tr><td class="group-title">${escapeHtml(g.title)}</td><td class="score-number">${(me?.score||0).toLocaleString()}</td><td class="score-number">${cutoff.toLocaleString()}</td><td class="score-number">${point.toLocaleString()}</td></tr>`;});const totals=calculateConnectTotalsForNickname(records,nickname),items=Object.values(appConfig.items).filter(i=>i.tab==="connect"),head=items.map(i=>`<th>${escapeHtml(i.emoji)}</th>`).join("");let rows="";Object.keys(totals).sort((a,b)=>a.localeCompare(b)).forEach(name=>rows+=`<tr><td>${escapeHtml(name)}</td>${items.map(i=>`<td>${(totals[name][i.key]||0).toLocaleString()}</td>`).join("")}</tr>`);if(!rows)rows=`<tr><td colspan="${items.length+1}">기록 없음</td></tr>`;return `<div class="nickname-detail"><div class="detail-section"><table class="score-table"><thead><tr><th></th><th>🔢</th><th>➕</th><th>🟰</th></tr></thead><tbody>${itemRows}</tbody><tfoot><tr class="total-row"><td colspan="3">합계</td><td>${itemTotal.toLocaleString()}</td></tr></tfoot></table></div><div class="detail-section"><table class="score-table"><thead><tr><th></th><th>🔢</th><th>✂️</th><th>🪙</th></tr></thead><tbody>${groupRows}</tbody><tfoot><tr class="total-row"><td colspan="3">합계</td><td>${pointTotal.toLocaleString()}</td></tr></tfoot></table></div><div class="detail-section"><table class="score-table"><thead><tr><th>👥</th>${head}</tr></thead><tbody>${rows}</tbody></table></div><div class="detail-section"><div id="nicknameCalendar_${encodeURIComponent(nickname)}">${createCalendarHtml(records,nickname)}</div></div></div>`;}
+function calculateConnectTotalsForUser(records,userKey){const totals={},items=Object.values(appConfig.items).filter(i=>i.tab==="connect");Object.keys(records||{}).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&selectedScoreMonths.has(getMonthKey(d))).forEach(date=>getConnectEntries(records[date]?.[userKey]).forEach(entry=>{if(!totals[entry.connectName]){totals[entry.connectName]={};items.forEach(i=>totals[entry.connectName][i.key]=0);}items.forEach(i=>totals[entry.connectName][i.key]+=getConnectValue(entry.data,i.key));}));return totals;}
+function createCalendarHtml(records,userKey){const month=[...selectedScoreMonths].sort().at(-1)||currentMonthKey,[year,m]=month.split("-").map(Number),lastDay=new Date(year,m,0).getDate(),first=new Date(year,m-1,1).getDay(),daily={};for(let day=1;day<=lastDay;day++){const data=records[`${month}-${String(day).padStart(2,"0")}`]?.[userKey];let score=0;Object.values(appConfig.items).forEach(i=>{if(i.tab==="basic")score+=getBasicValue(data,i.key)*Number(i.score||0);});getConnectEntries(data).forEach(e=>Object.values(appConfig.items).filter(i=>i.tab==="connect").forEach(i=>score+=getConnectValue(e.data,i.key)*Number(i.score||0)));daily[day]=score;}let html="<div class=\"calendar-week\"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>",row="";for(let i=0;i<first;i++)row+='<div class="calendar-day empty"></div>';for(let d=1;d<=lastDay;d++){const score=daily[d]||0;row+=`<div class="calendar-day"><div class="calendar-date">${d}일</div><div class="calendar-score ${score===0?"zero":""}">${score===0?"-":score.toLocaleString()}</div></div>`;if((first+d)%7===0&&d!==lastDay){html+=`<div class="calendar-row">${row}</div>`;row="";}}if((first+lastDay)%7!==0)for(let i=(first+lastDay)%7;i<7;i++)row+='<div class="calendar-day empty"></div>';return html+`<div class="calendar-row">${row}</div>`;}
+function createDetailHtml(userKey,records,users,counts,bonuses){let itemTotal=0,itemRows="";Object.values(appConfig.items).forEach(i=>{const base=(counts[userKey]?.[i.key]||0)*Number(i.score||0),bonus=bonuses[userKey]?.[i.key]||0;itemTotal+=base+bonus;itemRows+=`<tr><td>${escapeHtml(i.emoji)} ${escapeHtml(i.title||"")}</td><td class="score-number">${base.toLocaleString()}</td><td class="score-number">${bonus.toLocaleString()}</td><td class="score-number">${(base+bonus).toLocaleString()}</td></tr>`;});let groupRows="",pointTotal=0;Object.keys(appConfig.groups).forEach(key=>{const g=appConfig.groups[key],ranking=createRanking(users,key,counts,bonuses),me=ranking.find(x=>x.user===userKey),point=calculateMonthlyGroupPoints(userKey,users,key,currentMonthlyStats),cutoff=calculateMonthlyGroupCutoffSum(key,currentMonthlyStats);pointTotal+=point;groupRows+=`<tr><td class="group-title">${escapeHtml(g.title)}</td><td class="score-number">${(me?.score||0).toLocaleString()}</td><td class="score-number">${cutoff.toLocaleString()}</td><td class="score-number">${point.toLocaleString()}</td></tr>`;});const totals=calculateConnectTotalsForUser(records,userKey),items=Object.values(appConfig.items).filter(i=>i.tab==="connect"),head=items.map(i=>`<th>${escapeHtml(i.emoji)}</th>`).join("");let rows="";Object.keys(totals).sort((a,b)=>a.localeCompare(b)).forEach(name=>rows+=`<tr><td>${escapeHtml(name)}</td>${items.map(i=>`<td>${(totals[name][i.key]||0).toLocaleString()}</td>`).join("")}</tr>`);if(!rows)rows=`<tr><td colspan="${items.length+1}">기록 없음</td></tr>`;return `<div class="nickname-detail"><div class="detail-section"><table class="score-table"><thead><tr><th></th><th>🔢</th><th>➕</th><th>🟰</th></tr></thead><tbody>${itemRows}</tbody><tfoot><tr class="total-row"><td colspan="3">합계</td><td>${itemTotal.toLocaleString()}</td></tr></tfoot></table></div><div class="detail-section"><table class="score-table"><thead><tr><th></th><th>🔢</th><th>✂️</th><th>🪙</th></tr></thead><tbody>${groupRows}</tbody><tfoot><tr class="total-row"><td colspan="3">합계</td><td>${pointTotal.toLocaleString()}</td></tr></tfoot></table></div><div class="detail-section"><table class="score-table"><thead><tr><th>👥</th>${head}</tr></thead><tbody>${rows}</tbody></table></div><div class="detail-section">${createCalendarHtml(records,userKey)}</div></div>`;}
+
+async function loadAccountDirectory(){
+  const snap=await get(ref(db,"accountnames"));
+  const map={};
+  if(!snap.exists())return map;
+  Object.values(snap.val()||{}).forEach(entry=>{
+    if(entry&&typeof entry==="object"){
+      const name=String(entry.name||entry.displayName||"").trim();
+      if(name)map[escapeDbKey(name)]=entry.role||"user";
+    }
+  });
+  return map;
+}
 
 async function loadScores(){
   const loading=document.getElementById("scoreLoading"),errorBox=document.getElementById("scoreError"),groupWrapper=document.getElementById("groupScoreWrapper"),itemWrapper=document.getElementById("itemScoreWrapper"),connectWrapper=document.getElementById("connectScoreWrapper"),groupBody=document.getElementById("groupScoreBody"),itemBody=document.getElementById("itemScoreBody"),connectBody=document.getElementById("connectScoreBody"),calendarWrapper=document.getElementById("calendarScoreWrapper"),adminWrapper=document.getElementById("adminScoreWrapper");
@@ -635,83 +634,138 @@ async function loadScores(){
   [groupWrapper,itemWrapper,connectWrapper,adminWrapper].forEach(e=>{if(e)e.style.display="none";});
   [groupBody,itemBody,connectBody].forEach(e=>{if(e)e.innerHTML="";});
   try{
-    if(!isAuthenticated())throw new Error("Google 로그인이 필요합니다.");
+    if(!isAuthenticated())throw new Error("구글 로그인이 필요합니다.");
     await loadConfigFromFirebase();
-    const isAdmin=await checkAdminNickname(currentNickname),isViewer=await checkScoreViewNickname(currentNickname);
-    let displayNames={};
-    if(isAdmin){
-      if(!isAdminAuthenticated())throw new Error("관리자 Google 로그인이 필요합니다.");
-      const ds=await get(ref(db,"displayNames"));
-      if(ds.exists())displayNames=ds.val()||{};
-    }
-    const valid=await get(ref(db,"validNicknames"));
-    if(!valid.exists())throw new Error("데이터를 찾을 수 없습니다.");
-    const nicknames=Object.keys(valid.val()).filter(n=>valid.val()[n]===true);
-    if(!nicknames.length)throw new Error("유효값 없음");
     const rs=await get(ref(db,"records")),records=rs.exists()?rs.val()||{}:{};
+    const accountMap=await loadAccountDirectory();
+    const users=Array.from(new Set([
+      ...Object.keys(accountMap).filter(k=>accountMap[k]!=="viewer"),
+      ...Object.values(records).flatMap(day=>Object.keys(day||{})),
+      currentAccount.key
+    ])).filter(Boolean);
+
     const available=await loadRecordMonths();
     selectedScoreMonths=new Set([...selectedScoreMonths].filter(m=>available.includes(m)));
     if(!selectedScoreMonths.size)selectedScoreMonths=new Set([currentMonthKey]);
-    currentMonthlyStats=buildMonthlyStats(records,nicknames);
-    const aggregate=aggregateMonthlyStats(currentMonthlyStats,nicknames),allUserCounts=aggregate.counts,allUserBonuses=aggregate.bonuses;
-    const connectTotals={},connectKeys=Object.values(appConfig.items).filter(i=>i.tab==="connect").map(i=>i.key);
-    Object.keys(records).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&selectedScoreMonths.has(getMonthKey(d))).sort().forEach(date=>getConnectEntries(records[date]?.[currentNickname]).forEach(entry=>{if(!connectTotals[entry.connectName]){connectTotals[entry.connectName]={};connectKeys.forEach(k=>connectTotals[entry.connectName][k]=0);}connectKeys.forEach(k=>connectTotals[entry.connectName][k]+=getConnectValue(entry.data,k));}));
-    if(isAdmin||isViewer){
+    currentMonthlyStats=buildMonthlyStats(records,users);
+    const aggregate=aggregateMonthlyStats(currentMonthlyStats,users),allUserCounts=aggregate.counts,allUserBonuses=aggregate.bonuses;
+
+    if(isAdminAuthenticated()||isViewerAuthenticated()){
       const header=document.getElementById("adminScoreHeaderTr"),body=document.getElementById("adminScoreBody");
-      if(!header||!body)throw new Error("관리자 점수표 요소를 찾을 수 없습니다.");
       header.innerHTML='<th id="scoreMonthCell" style="cursor:pointer;white-space:nowrap">월 선택</th>';
       Object.values(appConfig.groups).forEach(g=>{const th=document.createElement("th");th.textContent=g.title;header.appendChild(th);});
       const pth=document.createElement("th");pth.textContent="🪙";header.appendChild(pth);
       updateScoreMonthHeader();body.innerHTML="";
-      nicknames.forEach(n=>{
-        const tr=document.createElement("tr"),scores=Object.keys(appConfig.groups).map(k=>calculateGroupScore(n,k,allUserCounts,allUserBonuses)),points=calculateUserTotalPoint(n,nicknames),display=isAdmin&&displayNames[n]?displayNames[n]:n;
-        tr.innerHTML=`<td class="group-title nickname-score-cell">${escapeHtml(display)}</td>${scores.map(s=>`<td class="score-number">${s.toLocaleString()}</td>`).join("")}<td class="score-number">${points.toLocaleString()}</td>`;
+      users.forEach(u=>{
+        const tr=document.createElement("tr"),scores=Object.keys(appConfig.groups).map(k=>calculateGroupScore(u,k,allUserCounts,allUserBonuses)),points=calculateUserTotalPoint(u,users);
+        tr.innerHTML=`<td class="group-title nickname-score-cell">${escapeHtml(u)}</td>${scores.map(s=>`<td class="score-number">${s.toLocaleString()}</td>`).join("")}<td class="score-number">${points.toLocaleString()}</td>`;
         body.appendChild(tr);
         const detail=document.createElement("tr");detail.className="detail-row";detail.style.display="none";
-        const td=document.createElement("td");td.colSpan=Object.keys(appConfig.groups).length+2;td.innerHTML=createNicknameDetailHtml(n,records,nicknames,allUserCounts,allUserBonuses);
+        const td=document.createElement("td");td.colSpan=Object.keys(appConfig.groups).length+2;td.innerHTML=createDetailHtml(u,records,users,allUserCounts,allUserBonuses);
         detail.appendChild(td);body.appendChild(detail);
         tr.querySelector(".nickname-score-cell").onclick=()=>{document.querySelectorAll("#adminScoreBody .detail-row").forEach(r=>{if(r!==detail)r.style.display="none";});detail.style.display=detail.style.display==="none"?"table-row":"none";};
       });
-      if(adminWrapper)adminWrapper.style.display="block";if(loading)loading.style.display="none";return;
+      adminWrapper.style.display="block";if(loading)loading.style.display="none";return;
     }
-    const myCounts=allUserCounts[currentNickname]||createEmptyCounts(),myBonuses=allUserBonuses[currentNickname]||createEmptyBonus();
+
+    const myKey=currentAccount.key;
+    const myCounts=allUserCounts[myKey]||createEmptyCounts(),myBonuses=allUserBonuses[myKey]||createEmptyBonus();
     let itemTotal=0;
     Object.values(appConfig.items).forEach(i=>{const base=(myCounts[i.key]||0)*Number(i.score||0),bonus=myBonuses[i.key]||0;itemTotal+=base+bonus;const tr=document.createElement("tr");tr.innerHTML=`<td>${escapeHtml(i.emoji)}${escapeHtml(i.title||"")}</td><td class="score-number">${base.toLocaleString()}</td><td class="score-number">${bonus.toLocaleString()}</td><td class="score-number">${(base+bonus).toLocaleString()}</td>`;itemBody.appendChild(tr);});
-    const totalEl=document.getElementById("itemScoreTotal");if(totalEl)totalEl.textContent=itemTotal.toLocaleString();
+    document.getElementById("itemScoreTotal").textContent=itemTotal.toLocaleString();
+
     let totalPoint=0;
-    Object.keys(appConfig.groups).forEach(key=>{const g=appConfig.groups[key],ranking=createRanking(nicknames,key,allUserCounts,allUserBonuses),me=ranking.find(x=>x.nickname===currentNickname),cutoff=calculateMonthlyGroupCutoffSum(key,currentMonthlyStats),point=calculateMonthlyGroupPoints(currentNickname,nicknames,key,currentMonthlyStats);totalPoint+=point;const tr=document.createElement("tr");tr.innerHTML=`<td class="group-title">${escapeHtml(g.title)}</td><td class="score-number">${(me?.score||0).toLocaleString()}</td><td class="score-number">${cutoff.toLocaleString()}</td><td class="score-number">${point.toLocaleString()}</td>`;groupBody.appendChild(tr);});
-    const pointEl=document.getElementById("totalPoint");if(pointEl)pointEl.textContent=totalPoint.toLocaleString();
+    Object.keys(appConfig.groups).forEach(key=>{const g=appConfig.groups[key],ranking=createRanking(users,key,allUserCounts,allUserBonuses),me=ranking.find(x=>x.user===myKey),cutoff=calculateMonthlyGroupCutoffSum(key,currentMonthlyStats),point=calculateMonthlyGroupPoints(myKey,users,key,currentMonthlyStats);totalPoint+=point;const tr=document.createElement("tr");tr.innerHTML=`<td class="group-title">${escapeHtml(g.title)}</td><td class="score-number">${(me?.score||0).toLocaleString()}</td><td class="score-number">${cutoff.toLocaleString()}</td><td class="score-number">${point.toLocaleString()}</td>`;groupBody.appendChild(tr);});
+    document.getElementById("totalPoint").textContent=totalPoint.toLocaleString();
+
+    const connectTotals={},connectKeys=Object.values(appConfig.items).filter(i=>i.tab==="connect").map(i=>i.key);
+    Object.keys(records).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&selectedScoreMonths.has(getMonthKey(d))).sort().forEach(date=>getConnectEntries(records[date]?.[myKey]).forEach(entry=>{if(!connectTotals[entry.connectName]){connectTotals[entry.connectName]={};connectKeys.forEach(k=>connectTotals[entry.connectName][k]=0);}connectKeys.forEach(k=>connectTotals[entry.connectName][k]+=getConnectValue(entry.data,k));}));
     const ch=document.getElementById("connectScoreHeaderTr");
-    if(ch){ch.innerHTML="<th>👥</th>";Object.values(appConfig.items).filter(i=>i.tab==="connect").forEach(i=>ch.innerHTML+=`<th>${escapeHtml(i.emoji)}</th>`);}
+    ch.innerHTML="<th>👥</th>";Object.values(appConfig.items).filter(i=>i.tab==="connect").forEach(i=>ch.innerHTML+=`<th>${escapeHtml(i.emoji)}</th>`);
     Object.keys(connectTotals).sort((a,b)=>a.localeCompare(b)).forEach(name=>{const tr=document.createElement("tr");tr.innerHTML=`<td>${escapeHtml(name)}</td>${Object.values(appConfig.items).filter(i=>i.tab==="connect").map(i=>`<td>${(connectTotals[name][i.key]||0).toLocaleString()}</td>`).join("")}`;connectBody.appendChild(tr);});
+
     if(loading)loading.style.display="none";
-    if(groupWrapper)groupWrapper.style.display="block";if(itemWrapper)itemWrapper.style.display="block";if(connectWrapper)connectWrapper.style.display="block";
-    renderMonthlyCalendar(records,currentNickname);
+    groupWrapper.style.display="block";itemWrapper.style.display="block";connectWrapper.style.display="block";
+    renderMonthlyCalendar(records,myKey);
   }catch(e){console.error(e);if(loading)loading.style.display="none";if(errorBox){errorBox.style.display="block";errorBox.textContent=e.message;}}
 }
 
-function renderMonthlyCalendar(records,nickname){const wrapper=document.getElementById("calendarScoreWrapper"),body=document.getElementById("calendarBody"),header=document.getElementById("calendarHeader");if(!wrapper||!body||!header)return;body.innerHTML="";const month=[...selectedScoreMonths].sort().at(-1)||currentMonthKey,[year,m]=month.split("-").map(Number),last=new Date(year,m,0).getDate(),first=new Date(year,m-1,1).getDay();header.textContent=`${year}년 ${m}월 현황`;let row=document.createElement("div");row.className="calendar-row";for(let i=0;i<first;i++){const e=document.createElement("div");e.className="calendar-day empty";row.appendChild(e);}for(let d=1;d<=last;d++){const date=`${month}-${String(d).padStart(2,"0")}`,user=records[date]?.[nickname];let score=0;Object.values(appConfig.items).forEach(i=>{if(i.tab==="basic")score+=getBasicValue(user,i.key)*Number(i.score||0);});getConnectEntries(user).forEach(e=>Object.values(appConfig.items).filter(i=>i.tab==="connect").forEach(i=>score+=getConnectValue(e.data,i.key)*Number(i.score||0)));const cell=document.createElement("div");cell.className="calendar-day";cell.innerHTML=`<div class="calendar-date">${d}일</div><div class="calendar-score ${score===0?"zero":""}">${score===0?"-":score.toLocaleString()}</div>`;row.appendChild(cell);const wd=(first+d-1)%7;if(wd===6&&d!==last){body.appendChild(row);row=document.createElement("div");row.className="calendar-row";}}const lastWd=(first+last-1)%7;if(lastWd!==6)for(let i=lastWd+1;i<7;i++){const e=document.createElement("div");e.className="calendar-day empty";row.appendChild(e);}body.appendChild(row);wrapper.style.display="block";}
+window.toggleScoreMonthSelect=async()=>{
+  const cell=document.getElementById("scoreMonthCell");
+  if(!cell)return;
+  const old=document.getElementById("scoreMonthPicker");
+  if(old){old.remove();await loadScores();return;}
+  const months=await loadRecordMonths();
+  const panel=document.createElement("div");
+  panel.id="scoreMonthPicker";
+  panel.addEventListener("click",e=>e.stopPropagation());
+  panel.style.cssText="position:absolute;z-index:9999;top:100%;left:0;min-width:190px;max-height:280px;overflow:auto;padding:10px;background:#fff;color:#222;border:1px solid #bbb;border-radius:8px;box-shadow:0 4px 14px #0003;text-align:left;";
+  months.forEach(m=>{
+    const label=document.createElement("label");
+    label.style.cssText="display:flex;align-items:center;gap:8px;padding:5px 0;white-space:nowrap;cursor:pointer";
+    const cb=document.createElement("input");
+    cb.type="checkbox";cb.value=m;cb.checked=selectedScoreMonths.has(m);
+    cb.onchange=()=>cb.checked?selectedScoreMonths.add(m):selectedScoreMonths.delete(m);
+    const text=document.createElement("span");text.textContent=monthLabel(m);
+    label.append(cb,text);panel.appendChild(label);
+  });
+  cell.style.position="relative";cell.appendChild(panel);
+};
+document.addEventListener("click",async e=>{
+  const panel=document.getElementById("scoreMonthPicker"),cell=document.getElementById("scoreMonthCell");
+  if(panel&&!panel.contains(e.target)&&(!cell||!cell.contains(e.target))){panel.remove();await loadScores();}
+});
+function updateScoreMonthHeader(){
+  const cell=document.getElementById("scoreMonthCell");
+  if(!cell)return;
+  cell.textContent="월 선택";
+  cell.onclick=window.toggleScoreMonthSelect;
+}
 
-window.switchAdminTab=function(tab){if(!isAdminAuthenticated())return showToast("관리자 Google 로그인이 필요합니다.");currentAdminTab=tab;document.getElementById("adminTabBasic").classList.toggle("active",tab==="basic");document.getElementById("adminTabConnect").classList.toggle("active",tab==="connect");const l=appConfig.layout[tab];if(!l)return showToast(`config/layout/${tab}`);document.getElementById("gridRowsInput").value=l.rows;document.getElementById("gridColsInput").value=l.cols;window.renderAdminGrid(tab);};
+function renderMonthlyCalendar(records,userKey){
+  const wrapper=document.getElementById("calendarScoreWrapper"),body=document.getElementById("calendarBody"),header=document.getElementById("calendarHeader");
+  if(!wrapper||!body||!header)return;
+  body.innerHTML="";
+  const month=[...selectedScoreMonths].sort().at(-1)||currentMonthKey,[year,m]=month.split("-").map(Number),last=new Date(year,m,0).getDate(),first=new Date(year,m-1,1).getDay();
+  header.textContent=`${year}년 ${m}월 현황`;
+  let row=document.createElement("div");row.className="calendar-row";
+  for(let i=0;i<first;i++)row.appendChild(Object.assign(document.createElement("div"),{className:"calendar-day empty"}));
+  for(let d=1;d<=last;d++){
+    const date=`${month}-${String(d).padStart(2,"0")}`,user=records[date]?.[userKey];
+    let score=0;
+    Object.values(appConfig.items).forEach(i=>{if(i.tab==="basic")score+=getBasicValue(user,i.key)*Number(i.score||0);});
+    getConnectEntries(user).forEach(e=>Object.values(appConfig.items).filter(i=>i.tab==="connect").forEach(i=>score+=getConnectValue(e.data,i.key)*Number(i.score||0)));
+    const cell=document.createElement("div");cell.className="calendar-day";
+    cell.innerHTML=`<div class="calendar-date">${d}일</div><div class="calendar-score ${score===0?"zero":""}">${score===0?"-":score.toLocaleString()}</div>`;
+    row.appendChild(cell);
+    const wd=(first+d-1)%7;
+    if(wd===6&&d!==last){body.appendChild(row);row=document.createElement("div");row.className="calendar-row";}
+  }
+  const lastWd=(first+last-1)%7;
+  if(lastWd!==6)for(let i=lastWd+1;i<7;i++)row.appendChild(Object.assign(document.createElement("div"),{className:"calendar-day empty"}));
+  body.appendChild(row);wrapper.style.display="block";
+}
+
+window.switchAdminTab=function(tab){if(!isAdminAuthenticated())return showToast("관리자 권한이 필요합니다.");currentAdminTab=tab;document.getElementById("adminTabBasic").classList.toggle("active",tab==="basic");document.getElementById("adminTabConnect").classList.toggle("active",tab==="connect");const l=appConfig.layout[tab];if(!l)return;document.getElementById("gridRowsInput").value=l.rows;document.getElementById("gridColsInput").value=l.cols;window.renderAdminGrid(tab);};
 window.renderAdminGrid=function(tab){const container=document.getElementById("adminGrid"),layout=appConfig.layout[tab];if(!layout){container.innerHTML="설정이 없습니다.";return;}const rows=Number(layout.rows),cols=Number(layout.cols);container.style.gridTemplateColumns=`repeat(${cols},1fr)`;container.innerHTML="";for(let i=0;i<rows*cols;i++){const r=Math.floor(i/cols)+1,c=i%cols+1,key=`${tab}_${r}_${c}`,item=appConfig.items[key],btn=document.createElement("button");btn.className="admin-slot-btn"+(item?" exist":"");btn.innerHTML=item?`<div>${escapeHtml(item.emoji)}</div><span>${escapeHtml(item.title||key)}</span>`:`<div>➕</div><span>${r}행 ${c}열</span>`;btn.onclick=()=>window.openSlotModal(key,tab);container.appendChild(btn);}};
-window.updateGridSize=async()=>{if(!isAdminAuthenticated())return showToast("관리자 Google 로그인이 필요합니다.");const rows=parseInt(document.getElementById("gridRowsInput").value),cols=parseInt(document.getElementById("gridColsInput").value);if(!rows||!cols||rows<1||cols<1)return showToast("행과 열을 올바르게 입력해주세요.");appConfig.layout[currentAdminTab]={rows,cols};await set(ref(db,"config/layout"),appConfig.layout);window.renderAdminGrid(currentAdminTab);};
+window.updateGridSize=async()=>{if(!isAdminAuthenticated())return showToast("관리자 권한이 필요합니다.");const rows=parseInt(document.getElementById("gridRowsInput").value),cols=parseInt(document.getElementById("gridColsInput").value);if(!rows||!cols||rows<1||cols<1)return showToast("행과 열을 올바르게 입력해주세요.");appConfig.layout[currentAdminTab]={rows,cols};await set(ref(db,"config/layout"),appConfig.layout);window.renderAdminGrid(currentAdminTab);};
 window.renderAdminGroupList=function(){const c=document.getElementById("adminGroupList");if(!c)return;c.innerHTML="";Object.keys(appConfig.groups).forEach(key=>{const g=appConfig.groups[key],item=document.createElement("div");item.className="group-item";item.innerHTML=`<span>${escapeHtml(g.title)} (목표: ${g.totalPoint}점, 커트라인: ${g.dailyCutoff})</span><button class="btn-sm" onclick="openGroupModal('${key}')">설정</button>`;c.appendChild(item);});};
-window.openSlotModal=(key,tab)=>{if(!isAdminAuthenticated())return showToast("관리자 Google 로그인이 필요합니다.");document.getElementById("slotTab").value=tab;document.getElementById("slotKeyInput").value=key;const select=document.getElementById("slotGroupSelect");select.innerHTML="";Object.keys(appConfig.groups).forEach(k=>{const g=appConfig.groups[k],o=document.createElement("option");o.value=k;o.textContent=`${g.title} 그룹`;select.appendChild(o);});const item=appConfig.items[key];document.getElementById("slotEmoji").value=item?.emoji||"";document.getElementById("slotTitle").value=item?.title||"";document.getElementById("slotScore").value=item?.score??"";document.getElementById("slotBonus").value=item?.streakBonus??"";if(item)select.value=item.group||"";else select.selectedIndex=0;document.getElementById("slotModal").style.display="flex";};
-window.openGroupModal=(key="")=>{if(!isAdminAuthenticated())return showToast("관리자 Google 로그인이 필요합니다.");document.getElementById("groupKey").value=key;const g=appConfig.groups[key];document.getElementById("groupTitleInput").value=g?.title||"";document.getElementById("groupTotalPoint").value=g?.totalPoint??"";document.getElementById("groupCutoff").value=g?.dailyCutoff??"";document.getElementById("groupModal").style.display="flex";};
+window.openSlotModal=(key,tab)=>{if(!isAdminAuthenticated())return showToast("관리자 권한이 필요합니다.");document.getElementById("slotTab").value=tab;document.getElementById("slotKeyInput").value=key;const select=document.getElementById("slotGroupSelect");select.innerHTML="";Object.keys(appConfig.groups).forEach(k=>{const g=appConfig.groups[k],o=document.createElement("option");o.value=k;o.textContent=`${g.title} 그룹`;select.appendChild(o);});const item=appConfig.items[key];document.getElementById("slotEmoji").value=item?.emoji||"";document.getElementById("slotTitle").value=item?.title||"";document.getElementById("slotScore").value=item?.score??"";document.getElementById("slotBonus").value=item?.streakBonus??"";if(item)select.value=item.group||"";else select.selectedIndex=0;document.getElementById("slotModal").style.display="flex";};
+window.openGroupModal=(key="")=>{if(!isAdminAuthenticated())return showToast("관리자 권한이 필요합니다.");document.getElementById("groupKey").value=key;const g=appConfig.groups[key];document.getElementById("groupTitleInput").value=g?.title||"";document.getElementById("groupTotalPoint").value=g?.totalPoint??"";document.getElementById("groupCutoff").value=g?.dailyCutoff??"";document.getElementById("groupModal").style.display="flex";};
 window.closeModal=id=>document.getElementById(id).style.display="none";
-window.saveSlotConfig=async()=>{if(!isAdminAuthenticated())return showToast("관리자 Google 로그인이 필요합니다.");const tab=document.getElementById("slotTab").value,key=document.getElementById("slotKeyInput").value,emoji=document.getElementById("slotEmoji").value.trim(),title=document.getElementById("slotTitle").value.trim(),score=parseFloat(document.getElementById("slotScore").value),streakBonus=parseFloat(document.getElementById("slotBonus").value),group=document.getElementById("slotGroupSelect").value;if(!emoji)return showToast("이모지를 입력해주세요.");if(!Number.isFinite(score))return showToast("기본 점수를 입력해주세요.");if(!Number.isFinite(streakBonus))return showToast("3일 연속 가산점을 입력해주세요.");if(!group)return showToast("소속 그룹을 선택해주세요.");appConfig.items[key]={key,title,emoji,score,streakBonus,group,tab};await set(ref(db,"config/items"),appConfig.items);closeModal("slotModal");renderAdminGrid(tab);showToast("설정이 저장되었습니다.","success");};
-window.saveGroupConfig=async()=>{if(!isAdminAuthenticated())return showToast("관리자 Google 로그인이 필요합니다.");let key=document.getElementById("groupKey").value;const title=document.getElementById("groupTitleInput").value.trim(),totalPoint=parseFloat(document.getElementById("groupTotalPoint").value),dailyCutoff=parseFloat(document.getElementById("groupCutoff").value);if(!title)return showToast("그룹 아이콘/이름을 입력해주세요.");if(!Number.isFinite(totalPoint))return showToast("할당 총 포인트를 입력해주세요.");if(!Number.isFinite(dailyCutoff))return showToast("일일 커트라인 상승치를 입력해주세요.");if(!key)key=`group_${Date.now()}`;appConfig.groups[key]={key,title,totalPoint,dailyCutoff};await set(ref(db,"config/groups"),appConfig.groups);closeModal("groupModal");renderAdminGroupList();showToast("그룹 설정이 저장되었습니다.","success");};
+window.saveSlotConfig=async()=>{if(!isAdminAuthenticated())return showToast("관리자 권한이 필요합니다.");const tab=document.getElementById("slotTab").value,key=document.getElementById("slotKeyInput").value,emoji=document.getElementById("slotEmoji").value.trim(),title=document.getElementById("slotTitle").value.trim(),score=parseFloat(document.getElementById("slotScore").value),streakBonus=parseFloat(document.getElementById("slotBonus").value),group=document.getElementById("slotGroupSelect").value;if(!emoji)return showToast("이모지를 입력해주세요.");if(!Number.isFinite(score))return showToast("기본 점수를 입력해주세요.");if(!Number.isFinite(streakBonus))return showToast("3일 연속 가산점을 입력해주세요.");if(!group)return showToast("소속 그룹을 선택해주세요.");appConfig.items[key]={key,title,emoji,score,streakBonus,group,tab};await set(ref(db,"config/items"),appConfig.items);closeModal("slotModal");renderAdminGrid(tab);showToast("설정이 저장되었습니다.","success");};
+window.saveGroupConfig=async()=>{if(!isAdminAuthenticated())return showToast("관리자 권한이 필요합니다.");let key=document.getElementById("groupKey").value;const title=document.getElementById("groupTitleInput").value.trim(),totalPoint=parseFloat(document.getElementById("groupTotalPoint").value),dailyCutoff=parseFloat(document.getElementById("groupCutoff").value);if(!title)return showToast("그룹 아이콘/이름을 입력해주세요.");if(!Number.isFinite(totalPoint))return showToast("할당 총 포인트를 입력해주세요.");if(!Number.isFinite(dailyCutoff))return showToast("일일 커트라인 상승치를 입력해주세요.");if(!key)key=`group_${Date.now()}`;appConfig.groups[key]={key,title,totalPoint,dailyCutoff};await set(ref(db,"config/groups"),appConfig.groups);closeModal("groupModal");renderAdminGroupList();showToast("그룹 설정이 저장되었습니다.","success");};
 window.showToast=function(message,type="info",duration=2500){const c=document.getElementById("toastContainer");if(!c)return;const t=document.createElement("div");t.className=`custom-toast ${type}`;t.textContent=message;c.appendChild(t);requestAnimationFrame(()=>t.classList.add("show"));setTimeout(()=>{t.classList.remove("show");setTimeout(()=>t.remove(),250);},duration);};
 
 window.toggleConnectList=async()=>{
-  if(!await requireUserAuthentication())return;
+  if(!isAuthenticated()&&!await window.googleUserLogin())return;
   const list=document.getElementById("connectNameList"),toggle=document.getElementById("connectListToggle");
   connectListExpanded=!connectListExpanded;
   if(!connectListExpanded){list.style.display="none";toggle.textContent="펼치기";return;}
   toggle.textContent="접기";list.style.display="block";list.textContent="불러오는 중...";
   try{
     const snap=await get(ref(db,"records")),names=new Set();
-    if(snap.exists())Object.values(snap.val()).forEach(dateData=>{const user=dateData?.[currentNickname];if(user?.connect)Object.values(user.connect).forEach(entry=>{const name=entry?.connectName;if(typeof name==="string"&&name.trim())names.add(name.trim());});});
+    if(snap.exists())Object.values(snap.val()).forEach(dateData=>{const user=dateData?.[currentAccount.key];if(user?.connect)Object.values(user.connect).forEach(entry=>{const name=entry?.connectName;if(typeof name==="string"&&name.trim())names.add(name.trim());});});
     if(!connectListExpanded)return;
     list.innerHTML="";
     if(!names.size){list.textContent="이전 데이터가 없습니다.";return;}
