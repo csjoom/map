@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
@@ -273,22 +273,21 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase
 import {getDatabase,ref,get,set} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
+ const firebaseConfig = {
+    apiKey: "AIzaSyC8xsAxZjQgxOWWKM9RDLmU0ITTOEfKp48",
+    authDomain: "test-3af32.firebaseapp.com",
+    databaseURL: "https://test-3af32-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "test-3af32",
+    storageBucket: "test-3af32.firebasestorage.app",
+    messagingSenderId: "111992303281",
+    appId: "1:111992303281:web:212fdcc26203dcb403fc90"
+  };
 
-const firebaseConfig={
-  apiKey:"AIzaSyAYUq6BCa39HI8tWYLKiYNvlS6b2izHFF0",
-  authDomain:"lightreport-30061.firebaseapp.com",
-  databaseURL:"https://lightreport-30061-default-rtdb.firebaseio.com",
-  projectId:"lightreport-30061",
-  storageBucket:"lightreport-30061.firebasestorage.app",
-  messagingSenderId:"959832453860",
-  appId:"1:959832453860:web:95979455a6a14d3ec7b2f1"
-};
 const app=initializeApp(firebaseConfig);
 const db=getDatabase(app);
 const auth=getAuth(app);
 const googleProvider=new GoogleAuthProvider();
 googleProvider.setCustomParameters({prompt:"select_account"});
-
 
 const ADMIN_EMAIL="choi.june.7@gmail.com";
 let currentUser=null,currentNickname="",currentDate="",currentAdminTab="basic";
@@ -297,7 +296,6 @@ const now0=new Date();
 const currentMonthKey=`${now0.getFullYear()}-${String(now0.getMonth()+1).padStart(2,"0")}`;
 let selectedScoreMonths=new Set([currentMonthKey]);
 let currentMonthlyStats={};
-
 
 function formatAuthError(error){
   switch(error?.code){
@@ -310,7 +308,6 @@ function formatAuthError(error){
     default:return`Google 로그인 실패: ${error?.code||error?.message||"알 수 없는 오류"}`;
   }
 }
-
 
 function renderAuthUI(){
   const status=document.getElementById("authStatusText");
@@ -329,10 +326,8 @@ function renderAuthUI(){
   }
 }
 
-
 function isAuthenticated(){return !!currentUser;}
 function isAdminAuthenticated(){return !!(currentUser?.email&&currentUser.email.toLowerCase()===ADMIN_EMAIL.toLowerCase());}
-
 
 window.googleUserLogin=async()=>{
   try{
@@ -351,7 +346,6 @@ window.googleUserLogin=async()=>{
   }
 };
 
-
 window.googleAdminLogin=async()=>{
   const ok=await window.googleUserLogin();
   if(!ok)return false;
@@ -367,9 +361,7 @@ window.googleAdminLogin=async()=>{
   return true;
 };
 
-
 window.googleLogin=window.googleAdminLogin;
-
 
 window.userLogout=async()=>{
   try{
@@ -387,18 +379,15 @@ window.userLogout=async()=>{
 };
 window.adminLogout=window.userLogout;
 
-
 async function requireUserAuthentication(){
   if(isAuthenticated())return true;
   return await window.googleUserLogin();
 }
 
-
 async function requireAdminAuthentication(){
   if(isAdminAuthenticated())return true;
   return await window.googleAdminLogin();
 }
-
 
 onAuthStateChanged(auth,async user=>{
   currentUser=user||null;
@@ -410,9 +399,7 @@ onAuthStateChanged(auth,async user=>{
   }
 });
 
-
 window.onload=()=>{createDateOptions();renderAuthUI();};
-
 
 async function loadConfigFromFirebase(){
   if(!isAuthenticated())throw new Error("Google 로그인이 필요합니다.");
@@ -423,7 +410,6 @@ async function loadConfigFromFirebase(){
   appConfig={items:v.items,groups:v.groups,layout:v.layout};
   configLoaded=true;
 }
-
 
 function createDateOptions(){
   const s=document.getElementById("dateSelect");
@@ -439,7 +425,6 @@ function createDateOptions(){
   });
 }
 
-
 async function checkValidNickname(n){const s=await get(ref(db,`validNicknames/${n}`));return s.exists()&&s.val()===true;}
 async function checkAdminNickname(n){const s=await get(ref(db,`adminNicknames/${n}`));return s.exists()&&s.val()===true;}
 async function checkScoreViewNickname(n){const s=await get(ref(db,`scoreViewNicknames/${n}`));return s.exists()&&s.val()===true;}
@@ -453,7 +438,6 @@ async function loadRecordMonths(){
   Object.keys(records).forEach(d=>{if(/^\d{4}-\d{2}-\d{2}$/.test(d))months.add(d.slice(0,7));});
   return [...months].sort((a,b)=>b.localeCompare(a));
 }
-
 
 window.toggleScoreMonthSelect=async()=>{
   const cell=document.getElementById("scoreMonthCell");
@@ -484,7 +468,6 @@ window.toggleScoreMonthSelect=async()=>{
   }catch(e){console.error(e);showToast("월 목록을 불러오지 못했습니다.");}
 };
 
-
 document.addEventListener("click",async e=>{
   const panel=document.getElementById("scoreMonthPicker");
   const cell=document.getElementById("scoreMonthCell");
@@ -493,7 +476,6 @@ document.addEventListener("click",async e=>{
     await loadScores();
   }
 });
-
 
 function updateScoreMonthHeader(){
   const cell=document.getElementById("scoreMonthCell");
@@ -506,10 +488,8 @@ function updateScoreMonthHeader(){
   cell.onclick=window.toggleScoreMonthSelect;
 }
 
-
 async function renderAdminMonthList(){const el=document.getElementById("adminMonthList");if(el)el.innerHTML="";}
 window.toggleMonth=async()=>showToast("월 활성화/비활성화 기능은 제거되었습니다.");
-
 
 window.validateAndNext=async()=>{
   if(!await requireUserAuthentication())return;
@@ -541,7 +521,6 @@ window.validateAndNext=async()=>{
   }catch(e){console.error(e);showToast(e.message);}
 };
 
-
 function renderPage2Checkboxes(){
   const b=document.getElementById("dynamicBasicContainer"),c=document.getElementById("dynamicConnectContainer");
   if(!b||!c)return;
@@ -570,7 +549,6 @@ function renderPage2Checkboxes(){
   c.innerHTML=ch;
 }
 
-
 let connectListExpanded=false;
 window.switchTab=type=>{
   const b=document.getElementById("contentBasic"),c=document.getElementById("contentConnect"),controls=document.getElementById("connectListControls"),list=document.getElementById("connectNameList"),toggle=document.getElementById("connectListToggle");
@@ -580,7 +558,6 @@ window.switchTab=type=>{
 };
 function resetFormInputs(){document.querySelectorAll("#page2Form input[type='checkbox']").forEach(cb=>cb.checked=false);const el=document.getElementById("connectInput");if(el)el.value="";}
 function getCurrentTab(){return document.getElementById("tabBasic").checked?"basic":"connect";}
-
 
 window.submitData=async()=>{
   if(!await requireUserAuthentication())return;
@@ -606,7 +583,6 @@ window.submitData=async()=>{
   }catch(e){console.error(e);showToast(e.message,"error");}
 };
 
-
 window.openScorePage=async()=>{
   if(!await requireUserAuthentication())return;
   const input=document.getElementById("nickname").value.trim();
@@ -627,7 +603,6 @@ window.openScorePage=async()=>{
   if(a||v)title.style.display="none";else{title.style.display="block";title.textContent=currentNickname;}
   await loadScores();
 };
-
 
 function createEmptyCounts(){const o={};Object.keys(appConfig.items).forEach(k=>o[k]=0);return o;}
 function createEmptyBonus(){return createEmptyCounts();}
@@ -651,7 +626,6 @@ function escapeHtml(v){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"
 function calculateConnectTotalsForNickname(records,nickname){const totals={},items=Object.values(appConfig.items).filter(i=>i.tab==="connect");Object.keys(records||{}).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&selectedScoreMonths.has(getMonthKey(d))).forEach(date=>getConnectEntries(records[date]?.[nickname]).forEach(entry=>{if(!totals[entry.connectName]){totals[entry.connectName]={};items.forEach(i=>totals[entry.connectName][i.key]=0);}items.forEach(i=>totals[entry.connectName][i.key]+=getConnectValue(entry.data,i.key));}));return totals;}
 function createCalendarHtml(records,nickname){const month=[...selectedScoreMonths].sort().at(-1)||currentMonthKey,[year,m]=month.split("-").map(Number),lastDay=new Date(year,m,0).getDate(),first=new Date(year,m-1,1).getDay(),daily={};for(let day=1;day<=lastDay;day++){const data=records[`${month}-${String(day).padStart(2,"0")}`]?.[nickname];let score=0;Object.values(appConfig.items).forEach(i=>{if(i.tab==="basic")score+=getBasicValue(data,i.key)*Number(i.score||0);});getConnectEntries(data).forEach(e=>Object.values(appConfig.items).filter(i=>i.tab==="connect").forEach(i=>score+=getConnectValue(e.data,i.key)*Number(i.score||0)));daily[day]=score;}let html="<div class=\"calendar-week\"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>",row="";for(let i=0;i<first;i++)row+='<div class="calendar-day empty"></div>';for(let d=1;d<=lastDay;d++){const score=daily[d]||0;row+=`<div class="calendar-day"><div class="calendar-date">${d}일</div><div class="calendar-score ${score===0?"zero":""}">${score===0?"-":score.toLocaleString()}</div></div>`;if((first+d)%7===0&&d!==lastDay){html+=`<div class="calendar-row">${row}</div>`;row="";}}if((first+lastDay)%7!==0)for(let i=(first+lastDay)%7;i<7;i++)row+='<div class="calendar-day empty"></div>';return html+`<div class="calendar-row">${row}</div>`;}
 function createNicknameDetailHtml(nickname,records,nicknames,counts,bonuses){let itemTotal=0,itemRows="";Object.values(appConfig.items).forEach(i=>{const base=(counts[nickname]?.[i.key]||0)*Number(i.score||0),bonus=bonuses[nickname]?.[i.key]||0;itemTotal+=base+bonus;itemRows+=`<tr><td>${escapeHtml(i.emoji)} ${escapeHtml(i.title||"")}</td><td class="score-number">${base.toLocaleString()}</td><td class="score-number">${bonus.toLocaleString()}</td><td class="score-number">${(base+bonus).toLocaleString()}</td></tr>`;});let groupRows="",pointTotal=0;Object.keys(appConfig.groups).forEach(key=>{const g=appConfig.groups[key],ranking=createRanking(nicknames,key,counts,bonuses),me=ranking.find(x=>x.nickname===nickname),point=calculateMonthlyGroupPoints(nickname,nicknames,key,currentMonthlyStats),cutoff=calculateMonthlyGroupCutoffSum(key,currentMonthlyStats);pointTotal+=point;groupRows+=`<tr><td class="group-title">${escapeHtml(g.title)}</td><td class="score-number">${(me?.score||0).toLocaleString()}</td><td class="score-number">${cutoff.toLocaleString()}</td><td class="score-number">${point.toLocaleString()}</td></tr>`;});const totals=calculateConnectTotalsForNickname(records,nickname),items=Object.values(appConfig.items).filter(i=>i.tab==="connect"),head=items.map(i=>`<th>${escapeHtml(i.emoji)}</th>`).join("");let rows="";Object.keys(totals).sort((a,b)=>a.localeCompare(b)).forEach(name=>rows+=`<tr><td>${escapeHtml(name)}</td>${items.map(i=>`<td>${(totals[name][i.key]||0).toLocaleString()}</td>`).join("")}</tr>`);if(!rows)rows=`<tr><td colspan="${items.length+1}">기록 없음</td></tr>`;return `<div class="nickname-detail"><div class="detail-section"><table class="score-table"><thead><tr><th></th><th>🔢</th><th>➕</th><th>🟰</th></tr></thead><tbody>${itemRows}</tbody><tfoot><tr class="total-row"><td colspan="3">합계</td><td>${itemTotal.toLocaleString()}</td></tr></tfoot></table></div><div class="detail-section"><table class="score-table"><thead><tr><th></th><th>🔢</th><th>✂️</th><th>🪙</th></tr></thead><tbody>${groupRows}</tbody><tfoot><tr class="total-row"><td colspan="3">합계</td><td>${pointTotal.toLocaleString()}</td></tr></tfoot></table></div><div class="detail-section"><table class="score-table"><thead><tr><th>👥</th>${head}</tr></thead><tbody>${rows}</tbody></table></div><div class="detail-section"><div id="nicknameCalendar_${encodeURIComponent(nickname)}">${createCalendarHtml(records,nickname)}</div></div></div>`;}
-
 
 async function loadScores(){
   const loading=document.getElementById("scoreLoading"),errorBox=document.getElementById("scoreError"),groupWrapper=document.getElementById("groupScoreWrapper"),itemWrapper=document.getElementById("itemScoreWrapper"),connectWrapper=document.getElementById("connectScoreWrapper"),groupBody=document.getElementById("groupScoreBody"),itemBody=document.getElementById("itemScoreBody"),connectBody=document.getElementById("connectScoreBody"),calendarWrapper=document.getElementById("calendarScoreWrapper"),adminWrapper=document.getElementById("adminScoreWrapper");
@@ -716,9 +690,7 @@ async function loadScores(){
   }catch(e){console.error(e);if(loading)loading.style.display="none";if(errorBox){errorBox.style.display="block";errorBox.textContent=e.message;}}
 }
 
-
 function renderMonthlyCalendar(records,nickname){const wrapper=document.getElementById("calendarScoreWrapper"),body=document.getElementById("calendarBody"),header=document.getElementById("calendarHeader");if(!wrapper||!body||!header)return;body.innerHTML="";const month=[...selectedScoreMonths].sort().at(-1)||currentMonthKey,[year,m]=month.split("-").map(Number),last=new Date(year,m,0).getDate(),first=new Date(year,m-1,1).getDay();header.textContent=`${year}년 ${m}월 현황`;let row=document.createElement("div");row.className="calendar-row";for(let i=0;i<first;i++){const e=document.createElement("div");e.className="calendar-day empty";row.appendChild(e);}for(let d=1;d<=last;d++){const date=`${month}-${String(d).padStart(2,"0")}`,user=records[date]?.[nickname];let score=0;Object.values(appConfig.items).forEach(i=>{if(i.tab==="basic")score+=getBasicValue(user,i.key)*Number(i.score||0);});getConnectEntries(user).forEach(e=>Object.values(appConfig.items).filter(i=>i.tab==="connect").forEach(i=>score+=getConnectValue(e.data,i.key)*Number(i.score||0)));const cell=document.createElement("div");cell.className="calendar-day";cell.innerHTML=`<div class="calendar-date">${d}일</div><div class="calendar-score ${score===0?"zero":""}">${score===0?"-":score.toLocaleString()}</div>`;row.appendChild(cell);const wd=(first+d-1)%7;if(wd===6&&d!==last){body.appendChild(row);row=document.createElement("div");row.className="calendar-row";}}const lastWd=(first+last-1)%7;if(lastWd!==6)for(let i=lastWd+1;i<7;i++){const e=document.createElement("div");e.className="calendar-day empty";row.appendChild(e);}body.appendChild(row);wrapper.style.display="block";}
-
 
 window.switchAdminTab=function(tab){if(!isAdminAuthenticated())return showToast("관리자 Google 로그인이 필요합니다.");currentAdminTab=tab;document.getElementById("adminTabBasic").classList.toggle("active",tab==="basic");document.getElementById("adminTabConnect").classList.toggle("active",tab==="connect");const l=appConfig.layout[tab];if(!l)return showToast(`config/layout/${tab}`);document.getElementById("gridRowsInput").value=l.rows;document.getElementById("gridColsInput").value=l.cols;window.renderAdminGrid(tab);};
 window.renderAdminGrid=function(tab){const container=document.getElementById("adminGrid"),layout=appConfig.layout[tab];if(!layout){container.innerHTML="설정이 없습니다.";return;}const rows=Number(layout.rows),cols=Number(layout.cols);container.style.gridTemplateColumns=`repeat(${cols},1fr)`;container.innerHTML="";for(let i=0;i<rows*cols;i++){const r=Math.floor(i/cols)+1,c=i%cols+1,key=`${tab}_${r}_${c}`,item=appConfig.items[key],btn=document.createElement("button");btn.className="admin-slot-btn"+(item?" exist":"");btn.innerHTML=item?`<div>${escapeHtml(item.emoji)}</div><span>${escapeHtml(item.title||key)}</span>`:`<div>➕</div><span>${r}행 ${c}열</span>`;btn.onclick=()=>window.openSlotModal(key,tab);container.appendChild(btn);}};
@@ -730,7 +702,6 @@ window.closeModal=id=>document.getElementById(id).style.display="none";
 window.saveSlotConfig=async()=>{if(!isAdminAuthenticated())return showToast("관리자 Google 로그인이 필요합니다.");const tab=document.getElementById("slotTab").value,key=document.getElementById("slotKeyInput").value,emoji=document.getElementById("slotEmoji").value.trim(),title=document.getElementById("slotTitle").value.trim(),score=parseFloat(document.getElementById("slotScore").value),streakBonus=parseFloat(document.getElementById("slotBonus").value),group=document.getElementById("slotGroupSelect").value;if(!emoji)return showToast("이모지를 입력해주세요.");if(!Number.isFinite(score))return showToast("기본 점수를 입력해주세요.");if(!Number.isFinite(streakBonus))return showToast("3일 연속 가산점을 입력해주세요.");if(!group)return showToast("소속 그룹을 선택해주세요.");appConfig.items[key]={key,title,emoji,score,streakBonus,group,tab};await set(ref(db,"config/items"),appConfig.items);closeModal("slotModal");renderAdminGrid(tab);showToast("설정이 저장되었습니다.","success");};
 window.saveGroupConfig=async()=>{if(!isAdminAuthenticated())return showToast("관리자 Google 로그인이 필요합니다.");let key=document.getElementById("groupKey").value;const title=document.getElementById("groupTitleInput").value.trim(),totalPoint=parseFloat(document.getElementById("groupTotalPoint").value),dailyCutoff=parseFloat(document.getElementById("groupCutoff").value);if(!title)return showToast("그룹 아이콘/이름을 입력해주세요.");if(!Number.isFinite(totalPoint))return showToast("할당 총 포인트를 입력해주세요.");if(!Number.isFinite(dailyCutoff))return showToast("일일 커트라인 상승치를 입력해주세요.");if(!key)key=`group_${Date.now()}`;appConfig.groups[key]={key,title,totalPoint,dailyCutoff};await set(ref(db,"config/groups"),appConfig.groups);closeModal("groupModal");renderAdminGroupList();showToast("그룹 설정이 저장되었습니다.","success");};
 window.showToast=function(message,type="info",duration=2500){const c=document.getElementById("toastContainer");if(!c)return;const t=document.createElement("div");t.className=`custom-toast ${type}`;t.textContent=message;c.appendChild(t);requestAnimationFrame(()=>t.classList.add("show"));setTimeout(()=>{t.classList.remove("show");setTimeout(()=>t.remove(),250);},duration);};
-
 
 window.toggleConnectList=async()=>{
   if(!await requireUserAuthentication())return;
