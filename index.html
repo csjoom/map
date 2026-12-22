@@ -288,11 +288,8 @@
     .modal-backdrop.open {
       display: flex;
     }
-    #map:fullscreen #confirmModal,
-    #map:-webkit-full-screen #confirmModal {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
+    #alertModal {
+      z-index: 10000;
     }
     .modal-box {
       width: 100%;
@@ -313,6 +310,12 @@
       font-weight: 700;
       margin-bottom: 12px;
       line-height: 1.45;
+    }
+    .modal-message {
+      font-size: 15px;
+      color: #0f172a;
+      line-height: 1.5;
+      word-break: break-word;
     }
     .modal-input {
       width: 100%;
@@ -412,20 +415,20 @@
         <button id="popupCloser" class="ol-popup-closer" type="button" aria-label="닫기">×</button>
         <div id="popupContent"></div>
       </div>
-      <div id="confirmModal" class="modal-backdrop">
-        <div class="modal-box">
-          <div id="confirmQuestion" class="modal-title"></div>
-          <div style="font-size:13px;color:#475569;background:#f1f5f9;padding:10px 12px;border-radius:8px;">
-            닉네임: <b id="confirmNick"></b> / 색상: <b id="confirmBadge"></b>
-          </div>
-          <div class="modal-actions">
-            <button id="cancelConfirmBtn" class="btn-sm" type="button">취소</button>
-            <button id="okConfirmBtn" class="primary-btn" type="button">등록</button>
-          </div>
-        </div>
-      </div>
     </div>
   </section>
+  <div id="confirmModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div id="confirmQuestion" class="modal-title"></div>
+      <div style="font-size:13px;color:#475569;background:#f1f5f9;padding:10px 12px;border-radius:8px;">
+        닉네임: <b id="confirmNick"></b> / 색상: <b id="confirmBadge"></b>
+      </div>
+      <div class="modal-actions">
+        <button id="cancelConfirmBtn" class="btn-sm" type="button">취소</button>
+        <button id="okConfirmBtn" class="primary-btn" type="button">등록</button>
+      </div>
+    </div>
+  </div>
   <div id="reportModal" class="modal-backdrop">
     <div class="modal-box wide">
       <div class="modal-title">지도표시 전체 현황</div>
@@ -448,6 +451,14 @@
       </div>
       <div class="modal-actions">
         <button class="btn-sm" type="button" onclick="closeReportModal()">닫기</button>
+      </div>
+    </div>
+  </div>
+  <div id="alertModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div id="alertModalMessage" class="modal-message"></div>
+      <div class="modal-actions">
+        <button id="alertModalOkBtn" class="primary-btn" type="button">확인</button>
       </div>
     </div>
   </div>
@@ -510,7 +521,35 @@
     const popupEl = document.getElementById("popup");
     const popupContentEl = document.getElementById("popupContent");
     const popupCloserEl = document.getElementById("popupCloser");
+    const modalBackdrops = [...document.querySelectorAll(".modal-backdrop")];
+    const modalHomeParents = new Map(modalBackdrops.map((el) => [el, el.parentNode]));
+    const alertModal = document.getElementById("alertModal");
+    const alertModalMessage = document.getElementById("alertModalMessage");
+    const alertModalOkBtn = document.getElementById("alertModalOkBtn");
+    function syncModalsWithFullscreen() {
+      const host = document.fullscreenElement || document.body;
+      modalBackdrops.forEach((modal) => {
+        const targetParent = document.fullscreenElement ? host : modalHomeParents.get(modal);
+        if (targetParent && modal.parentNode !== targetParent) {
+          targetParent.appendChild(modal);
+        }
+      });
+    }
+    function showAlertModal(message) {
+      syncModalsWithFullscreen();
+      alertModalMessage.textContent = String(message ?? "");
+      alertModal.classList.add("open");
+      setTimeout(() => alertModalOkBtn.focus(), 50);
+    }
+    function closeAlertModal() {
+      alertModal.classList.remove("open");
+    }
+    alertModalOkBtn.addEventListener("click", closeAlertModal);
+    alertModal.addEventListener("click", (e) => {
+      if (e.target === alertModal) closeAlertModal();
+    });
     function syncFullscreenButton() {
+      syncModalsWithFullscreen();
       const active = document.fullscreenElement === mapEl;
       fullscreenBtn.textContent = active ? "✕" : "⛶";
       fullscreenBtn.title = active ? "전체 화면 닫기" : "전체 화면";
@@ -716,6 +755,7 @@
         document.getElementById("confirmQuestion").textContent = `"${address}"에 등록하시겠습니까?`;
         document.getElementById("confirmNick").textContent = currentNickname;
         document.getElementById("confirmBadge").textContent = colorName;
+        syncModalsWithFullscreen();
         document.getElementById("confirmModal").classList.add("open");
         setStatus("확인 대기 중");
       });
@@ -819,7 +859,7 @@
       const target = allMarkers.find((m) => m.id === markerId);
       if (!target) return;
       if (!canDeleteMarker(target)) {
-        alert("삭제 권한이 없습니다.");
+        showAlertModal("삭제 권한이 없습니다.");
         return;
       }
       if (!confirm("이 마커를 삭제하시겠습니까?")) return;
@@ -834,7 +874,7 @@
         setStatus("삭제 완료");
       } catch (e) {
         setStatus("삭제 실패");
-        alert("삭제 오류: ");
+        showAlertModal("삭제 오류: ");
       }
     };
     const entryCodeModal = document.getElementById("entryCodeModal");
@@ -861,7 +901,7 @@
         startRealtimeSync();
       } catch (e) {
         setStatus("지도 로드 실패");
-        alert("지도 로드 오류");
+        showAlertModal("지도 로드 오류");
       } finally {
         isEnteringByCode = false;
       }
@@ -893,6 +933,7 @@
       currentNickname = nick;
       cachedEntryCode = null;
       entryCodeModalInput.value = "";
+      syncModalsWithFullscreen();
       entryCodeModal.classList.add("open");
       setTimeout(() => entryCodeModalInput.focus(), 50);
     });
@@ -907,6 +948,10 @@
       }
     });
     document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && alertModal.classList.contains("open")) {
+        closeAlertModal();
+        return;
+      }
       if (e.key === "Escape" && entryCodeModal.classList.contains("open")) {
         clearTimeout(entryCheckTimer);
         entryCodeModal.classList.remove("open");
@@ -926,7 +971,7 @@
           isAdmin = false;
           const msg = "권한이 없습니다";
           if (errEl) errEl.textContent = msg;
-          alert(msg);
+          showAlertModal(msg);
           return;
         }
         isAdmin = true;
@@ -945,11 +990,12 @@
         reportDateInput.value = targetDate;
         showAllReportDates = false;
         renderReportTable(targetDate, false);
+        syncModalsWithFullscreen();
         document.getElementById("reportModal").classList.add("open");
       } catch (e) {
         const msg = "오류";
         if (errEl) errEl.textContent = msg;
-        alert(msg);
+        showAlertModal(msg);
       }
     };
     window.closeReportModal = function () {
@@ -1003,7 +1049,7 @@
         setStatus("저장 완료");
       } catch (e) {
         setStatus("저장 실패");
-        alert("저장 오류: ");
+        showAlertModal("저장 오류: ");
       }
     });
     function renderReportTable(dateKey, showAll = false) {
