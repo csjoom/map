@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>방림표시</title>
+  <title>지도표시</title>
   <style>
     html, body {
       height: 100%;
@@ -277,7 +277,7 @@
     <div class="modal-box">
       <div id="confirmQuestion" class="modal-title"></div>
       <div style="font-size:13px;color:#475569;background:#f1f5f9;padding:10px 12px;border-radius:8px;">
-        닉네임: <b id="confirmNick"></b> / 마커: <b id="confirmBadge"></b>
+        닉네임: <b id="confirmNick"></b> / 색상: <b id="confirmBadge"></b>
       </div>
       <div class="modal-actions">
         <button id="cancelConfirmBtn" class="btn-sm" type="button">취소</button>
@@ -315,14 +315,13 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
-      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+      getAuth, GoogleAuthProvider, signInWithPopup, signOut
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import {
       getDatabase, ref, push, onValue, remove, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
     const ALLOWED_EMAIL = "choi.june.7@gmail.com";
-    const DEFAULT_LETTER = "A";
     const GOOGLE_MAPS_API_KEY = "AIzaSyAM590G0lAsYm_QmXFVI0W5jixWzY8_edk";
 
     const firebaseConfig = {
@@ -357,7 +356,6 @@
     const selectedDates = new Set([todayKey]);
     let allMarkers = [];
     let currentNickname = "";
-    let isAdminAuthenticated = false;
     let map = null;
     let geocoder = null;
     let infoWindow = null;
@@ -366,15 +364,6 @@
     let pendingMarker = null;
     let unsubscribeMarkers = null;
     let mapsScriptPromise = null;
-
-    function syncAdminAuthState(user) {
-      isAdminAuthenticated = Boolean(user && (user.email || "").toLowerCase() === ALLOWED_EMAIL);
-      renderFilteredMarkers();
-    }
-
-    onAuthStateChanged(auth, (user) => {
-      syncAdminAuthState(user);
-    });
 
     function loadGoogleMapsOnce() {
       if (window.google?.maps) return Promise.resolve(window.google.maps);
@@ -439,18 +428,16 @@
       });
     }
 
-    function createPinIcon(letter, hex) {
-      const textColor = (hex === "#FACC15" || hex === "#FFFFFF") ? "#0F172A" : "#FFFFFF";
+    function createPinIcon(hex) {
       const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 34 34">
-          <circle cx="17" cy="17" r="14" fill="${hex}" stroke="#0f172a" stroke-width="2.5"/>
-          <text x="17" y="22" text-anchor="middle" font-size="14" font-weight="900" font-family="Malgun Gothic, sans-serif" fill="${textColor}">${escapeHtml(letter)}</text>
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
+          <circle cx="10" cy="10" r="7.5" fill="${hex}" stroke="#0f172a" stroke-width="2"/>
         </svg>
       `.trim();
       return {
         url: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg),
-        scaledSize: new google.maps.Size(34, 34),
-        anchor: new google.maps.Point(17, 17)
+        scaledSize: new google.maps.Size(20, 20),
+        anchor: new google.maps.Point(10, 10)
       };
     }
 
@@ -460,7 +447,8 @@
       map = new maps.Map(document.getElementById("map"), {
         center: { lat: 35.1595, lng: 126.8526 },
         zoom: 16,
-        mapTypeControl: true,
+        mapTypeId: maps.MapTypeId.ROADMAP,
+        mapTypeControl: false,
         streetViewControl: false
       });
       geocoder = new maps.Geocoder();
@@ -469,7 +457,6 @@
       map.addListener("click", async (e) => {
         const lat = e.latLng.lat();
         const lng = e.latLng.lng();
-        const letter = DEFAULT_LETTER;
         const colorSelect = document.getElementById("colorSelect");
         const color = colorSelect.value;
         const colorName = colorSelect.options[colorSelect.selectedIndex].dataset.name;
@@ -481,23 +468,18 @@
         previewMarker = new maps.Marker({
           position: { lat, lng },
           map,
-          icon: createPinIcon(letter, color)
+          icon: createPinIcon(color)
         });
 
-        pendingMarker = { lat, lng, letter, color, colorName, address };
+        pendingMarker = { lat, lng, color, colorName, address };
         document.getElementById("confirmQuestion").textContent = `"${address}"에 등록하시겠습니까?`;
         document.getElementById("confirmNick").textContent = currentNickname;
-        document.getElementById("confirmBadge").textContent = `${letter} (${colorName})`;
+        document.getElementById("confirmBadge").textContent = colorName;
         document.getElementById("confirmModal").classList.add("open");
         setStatus("확인 대기 중");
       });
 
       renderFilteredMarkers();
-    }
-
-    function canDeleteMarker(marker) {
-      if (isAdminAuthenticated) return true;
-      return Boolean(currentNickname) && (marker.nickname || "").trim() === currentNickname.trim();
     }
 
     function renderFilteredMarkers() {
@@ -510,16 +492,16 @@
         const nick = escapeHtml(m.nickname || "");
         const address = escapeHtml(m.address || "");
         const timestampText = escapeHtml(m.timestampText || "");
-        const allowDelete = canDeleteMarker(m);
+        const isOwner = Boolean(currentNickname) && (m.nickname || "").trim() === currentNickname.trim();
 
         const marker = new google.maps.Marker({
           position: { lat: Number(m.lat), lng: Number(m.lng) },
           map,
-          icon: createPinIcon(m.letter || DEFAULT_LETTER, m.color || "#3B82F6")
+          icon: createPinIcon(m.color || "#3B82F6")
         });
 
         marker.addListener("click", () => {
-          const deleteBtnHtml = allowDelete
+          const deleteBtnHtml = isOwner
             ? `<button type="button" class="btn-danger" onclick="deleteOwnMarker('${escapeHtml(m.id)}')">삭제</button>`
             : "";
 
@@ -542,12 +524,8 @@
     window.deleteOwnMarker = async function (markerId) {
       const target = allMarkers.find((m) => m.id === markerId);
       if (!target) return;
-      const currentUserEmail = (auth.currentUser?.email || "").toLowerCase();
-      const isAdminNow = isAdminAuthenticated || currentUserEmail === ALLOWED_EMAIL;
-      const isOwnerNow = Boolean(currentNickname) && (target.nickname || "").trim() === currentNickname.trim();
-
-      if (!isAdminNow && !isOwnerNow) {
-        alert("본인 닉네임으로 등록한 마커 또는 관리자 계정만 삭제할 수 있습니다.");
+      if (!currentNickname || (target.nickname || "").trim() !== currentNickname.trim()) {
+        alert("본인 닉네임으로 등록한 마커만 삭제할 수 있습니다.");
         return;
       }
       if (!confirm("이 마커를 삭제하시겠습니까?")) return;
@@ -592,13 +570,11 @@
         const email = (user.email || "").toLowerCase();
         if (email !== ALLOWED_EMAIL) {
           await signOut(auth);
-          syncAdminAuthState(null);
           const msg = "권한이 없는 계정입니다.";
           if (errEl) errEl.textContent = msg;
           alert(msg);
           return;
         }
-        syncAdminAuthState(user);
         if (errEl) errEl.textContent = "";
         startRealtimeSync();
         const targetDate = reportDateInput.value || filterDateInput.value || todayKey;
@@ -642,7 +618,6 @@
       setStatus("저장 중...");
       await push(markersRef, {
         nickname: currentNickname,
-        letter: item.letter,
         color: item.color,
         address: item.address,
         lat: item.lat,
