@@ -315,7 +315,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
-      getAuth, GoogleAuthProvider, signInWithPopup, signOut
+      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import {
       getDatabase, ref, push, onValue, remove, serverTimestamp
@@ -353,9 +353,15 @@
     filterDateInput.value = todayKey;
     reportDateInput.value = todayKey;
 
+    const savedNick = localStorage.getItem("map_nickname");
+    if (savedNick) {
+      document.getElementById("nicknameInput").value = savedNick;
+    }
+
     const selectedDates = new Set([todayKey]);
     let allMarkers = [];
     let currentNickname = "";
+    let isAdmin = false;
     let map = null;
     let geocoder = null;
     let infoWindow = null;
@@ -364,6 +370,11 @@
     let pendingMarker = null;
     let unsubscribeMarkers = null;
     let mapsScriptPromise = null;
+
+    onAuthStateChanged(auth, (user) => {
+      isAdmin = Boolean(user && (user.email || "").toLowerCase() === ALLOWED_EMAIL);
+      renderFilteredMarkers();
+    });
 
     function loadGoogleMapsOnce() {
       if (window.google?.maps) return Promise.resolve(window.google.maps);
@@ -425,6 +436,9 @@
         if (document.getElementById("reportModal").classList.contains("open")) {
           renderReportTable(reportDateInput.value);
         }
+      }, (err) => {
+        setStatus("동기화 오류");
+        console.error(err);
       });
     }
 
@@ -493,6 +507,7 @@
         const address = escapeHtml(m.address || "");
         const timestampText = escapeHtml(m.timestampText || "");
         const isOwner = Boolean(currentNickname) && (m.nickname || "").trim() === currentNickname.trim();
+        const canDelete = isAdmin || isOwner;
 
         const marker = new google.maps.Marker({
           position: { lat: Number(m.lat), lng: Number(m.lng) },
@@ -501,8 +516,8 @@
         });
 
         marker.addListener("click", () => {
-          const deleteBtnHtml = isOwner
-            ? `<button type="button" class="btn-danger" onclick="deleteOwnMarker('${escapeHtml(m.id)}')">삭제</button>`
+          const deleteBtnHtml = canDelete
+            ? `<button type="button" class="btn-danger" onclick="deleteMarker('${escapeHtml(m.id)}')">삭제</button>`
             : "";
 
           infoWindow.setContent(
@@ -518,22 +533,28 @@
 
         markerObjects.push(marker);
       });
-      setStatus(`선택 날짜 마커 ${filtered.length}건`);
+      setStatus(`선택 날짜 마커 ${filtered.length}건${isAdmin ? " (관리자)" : ""}`);
     }
 
-    window.deleteOwnMarker = async function (markerId) {
+    window.deleteMarker = async function (markerId) {
       const target = allMarkers.find((m) => m.id === markerId);
       if (!target) return;
-      if (!currentNickname || (target.nickname || "").trim() !== currentNickname.trim()) {
-        alert("본인 닉네임으로 등록한 마커만 삭제할 수 있습니다.");
+      const isOwner = Boolean(currentNickname) && (target.nickname || "").trim() === currentNickname.trim();
+      if (!isAdmin && !isOwner) {
+        alert("관리자 또는 본인 닉네임으로 등록한 마커만 삭제할 수 있습니다.");
         return;
       }
       if (!confirm("이 마커를 삭제하시겠습니까?")) return;
 
-      setStatus("삭제 중...");
-      await remove(ref(db, `map_markers/${markerId}`));
-      if (infoWindow) infoWindow.close();
-      setStatus("삭제 완료");
+      try {
+        setStatus("삭제 중...");
+        await remove(ref(db, `map_markers/${markerId}`));
+        if (infoWindow) infoWindow.close();
+        setStatus("삭제 완료");
+      } catch (e) {
+        setStatus("삭제 실패");
+        alert("삭제 오류: " + e.message);
+      }
     };
 
     // 누구나 닉네임만 입력하면 입장 가능
@@ -570,11 +591,13 @@
         const email = (user.email || "").toLowerCase();
         if (email !== ALLOWED_EMAIL) {
           await signOut(auth);
+          isAdmin = false;
           const msg = "권한이 없는 계정입니다.";
           if (errEl) errEl.textContent = msg;
           alert(msg);
           return;
         }
+        isAdmin = true;
         if (errEl) errEl.textContent = "";
         startRealtimeSync();
         const targetDate = reportDateInput.value || filterDateInput.value || todayKey;
@@ -603,7 +626,6 @@
       if (!pendingMarker) return;
       const item = { ...pendingMarker };
       document.getElementById("confirmModal").classList.remove("open");
-      if (previewMarker) { previewMarker.setMap(null); previewMarker = null; }
       pendingMarker = null;
 
       const now = new Date();
@@ -615,22 +637,28 @@
         hour12: false
       }).format(now);
 
-      setStatus("저장 중...");
-      await push(markersRef, {
-        nickname: currentNickname,
-        color: item.color,
-        address: item.address,
-        lat: item.lat,
-        lng: item.lng,
-        dateKey,
-        timestampText,
-        createdAt: serverTimestamp()
-      });
+      try {
+        setStatus("저장 중...");
+        await push(markersRef, {
+          nickname: currentNickname,
+          color: item.color,
+          address: item.address,
+          lat: item.lat,
+          lng: item.lng,
+          dateKey,
+          timestampText,
+          createdAt: serverTimestamp()
+        });
 
-      selectedDates.add(dateKey);
-      filterDateInput.value = dateKey;
-      renderDateChips();
-      setStatus("저장 완료");
+        if (previewMarker) { previewMarker.setMap(null); previewMarker = null; }
+        selectedDates.add(dateKey);
+        filterDateInput.value = dateKey;
+        renderDateChips();
+        setStatus("저장 완료");
+      } catch (e) {
+        setStatus("저장 실패");
+        alert("저장 오류: " + e.message);
+      }
     });
 
     function renderReportTable(dateKey) {
