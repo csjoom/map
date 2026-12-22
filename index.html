@@ -315,7 +315,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
-      getAuth, GoogleAuthProvider, signInWithPopup, signOut
+      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import {
       getDatabase, ref, push, onValue, remove, serverTimestamp
@@ -362,6 +362,7 @@
     let allMarkers = [];
     const localMarkers = new Map();
     let currentNickname = "";
+    let isAdmin = false;
     let map = null;
     let geocoder = null;
     let infoWindow = null;
@@ -370,6 +371,11 @@
     let pendingMarker = null;
     let unsubscribeMarkers = null;
     let mapsScriptPromise = null;
+
+    onAuthStateChanged(auth, (user) => {
+      isAdmin = Boolean(user && (user.email || "").toLowerCase() === ALLOWED_EMAIL);
+      renderFilteredMarkers();
+    });
 
     function loadGoogleMapsOnce() {
       if (window.google?.maps) return Promise.resolve(window.google.maps);
@@ -513,8 +519,8 @@
         const nick = escapeHtml(m.nickname || "");
         const address = escapeHtml(m.address || "");
         const timestampText = escapeHtml(m.timestampText || "");
-        // 지도표시 전체 조회 외에는 일반 닉네임 사용자와 동일하게 본인 마커만 삭제 가능
-        const canDelete = Boolean(currentNickname) && (m.nickname || "").trim() === currentNickname.trim();
+        const isOwner = Boolean(currentNickname) && (m.nickname || "").trim() === currentNickname.trim();
+        const canDelete = isAdmin || isOwner;
 
         const marker = new google.maps.Marker({
           position: { lat: Number(m.lat), lng: Number(m.lng) },
@@ -529,9 +535,9 @@
 
           infoWindow.setContent(
             `<div style="font-size:13px;line-height:1.55;">` +
-            `<div>${nick}</div>` +
-            `<div>${address}</div>` +
-            `<div>${timestampText}</div>` +
+            `<div>[${nick}]</div>` +
+            `<div>[${address}]</div>` +
+            `<div>[${timestampText}]</div>` +
             `${deleteBtnHtml}` +
             `</div>`
           );
@@ -547,8 +553,8 @@
       const target = allMarkers.find((m) => m.id === markerId);
       if (!target) return;
       const isOwner = Boolean(currentNickname) && (target.nickname || "").trim() === currentNickname.trim();
-      if (!isOwner) {
-        alert("본인 닉네임으로 등록한 마커만 삭제할 수 있습니다.");
+      if (!isAdmin && !isOwner) {
+        alert("관리자 또는 본인 닉네임으로 등록한 마커만 삭제할 수 있습니다.");
         return;
       }
       if (!confirm("이 마커를 삭제하시겠습니까?")) return;
@@ -601,11 +607,13 @@
         const email = (user.email || "").toLowerCase();
         if (email !== ALLOWED_EMAIL) {
           await signOut(auth);
+          isAdmin = false;
           const msg = "권한이 없는 계정입니다.";
           if (errEl) errEl.textContent = msg;
           alert(msg);
           return;
         }
+        isAdmin = true;
         if (errEl) errEl.textContent = "";
         startRealtimeSync();
         const targetDate = reportDateInput.value || filterDateInput.value || todayKey;
