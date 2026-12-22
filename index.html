@@ -352,31 +352,31 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
       getAuth, GoogleAuthProvider, signInWithPopup, signOut
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import {
-      getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+      getDatabase, ref, push, onValue, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
     const ALLOWED_EMAIL = "choi.june.7@gmail.com";
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyC8xsAxZjQgxOWWKM9RDLmU0ITTOEfKp48",
-    authDomain: "test-3af32.firebaseapp.com",
-    databaseURL: "https://test-3af32-default-rtdb.asia-southeast1.firebasedatabase.app",
-    projectId: "test-3af32",
-    storageBucket: "test-3af32.firebasestorage.app",
-    messagingSenderId: "111992303281",
-    appId: "1:111992303281:web:212fdcc26203dcb403fc90"
-  };
+    const firebaseConfig = {
+      apiKey: "AIzaSyC8xsAxZjQgxOWWKM9RDLmU0ITTOEfKp48",
+      authDomain: "test-3af32.firebaseapp.com",
+      databaseURL: "https://test-3af32-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "test-3af32",
+      storageBucket: "test-3af32.firebasestorage.app",
+      messagingSenderId: "111992303281",
+      appId: "1:111992303281:web:212fdcc26203dcb403fc90"
+    };
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const provider = new GoogleAuthProvider();
-    const db = getFirestore(app);
-    const markersCol = collection(db, "map_markers");
+    const db = getDatabase(app);
+    const markersRef = ref(db, "map_markers");
 
     // A~Z 옵션 채우기
     const letterSelect = document.getElementById("letterSelect");
@@ -434,15 +434,15 @@
 
     function startRealtimeSync() {
       if (unsubscribeMarkers) return;
-      const q = query(markersCol, orderBy("createdAt", "asc"));
-      unsubscribeMarkers = onSnapshot(q, (snap) => {
-        allMarkers = snap.docs.map((doc) => {
-          const d = doc.data();
-          const dt = d.createdAt?.toDate ? d.createdAt.toDate() : null;
+      unsubscribeMarkers = onValue(markersRef, (snap) => {
+        const raw = snap.val() || {};
+        allMarkers = Object.entries(raw).map(([id, d]) => {
+          const dt = typeof d.createdAt === "number" ? new Date(d.createdAt) : null;
           const dateKey = d.dateKey || (dt ? toKstDateKey(dt) : todayKey);
           const timestampText = d.timestampText || (dt ? dt.toLocaleString("ko-KR") : "");
-          return { id: doc.id, ...d, dateKey, timestampText };
-        });
+          return { id, ...d, dateKey, timestampText };
+        }).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
         renderFilteredMarkers();
         if (document.getElementById("reportModal").classList.contains("open")) {
           renderReportTable(reportDateInput.value);
@@ -502,9 +502,17 @@
       markerLayer.clearLayers();
       const filtered = allMarkers.filter((m) => selectedDates.has(m.dateKey));
       filtered.forEach((m) => {
+        const nick = escapeHtml(m.nickname || "알 수 없음");
+        const letter = escapeHtml(m.letter || "A");
+        const address = escapeHtml(m.address || "");
+        const timestampText = escapeHtml(m.timestampText || "");
         L.marker([m.lat, m.lng], { icon: createAlphaIcon(m.letter || "A", m.color || "#3B82F6") })
           .addTo(markerLayer)
-          .bindPopup(`<b>${m.letter}</b> · ${m.nickname}<br>${m.address}<br><span style="color:#64748b;">${m.timestampText}</span>`);
+          .bindPopup(
+            `<b>${letter}</b> · 입력자: <b>${nick}</b><br>` +
+            `${address}<br>` +
+            `<span style="color:#64748b;">등록: ${timestampText}</span>`
+          );
       });
       setStatus(`선택 날짜 마커 ${filtered.length}건`);
     }
@@ -586,7 +594,7 @@
       }).format(now);
 
       setStatus("저장 중...");
-      await addDoc(markersCol, {
+      await push(markersRef, {
         nickname: currentNickname,
         letter: item.letter,
         color: item.color,
