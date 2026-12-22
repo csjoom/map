@@ -54,14 +54,14 @@
       margin-bottom: 12px;
     }
     .entry-form input {
-      flex: 1;
       padding: 10px 12px;
       border: 1px solid #94a3b8;
       border-radius: 8px;
       font-size: 15px;
-      text-align: center; /* 추가 */
+      text-align: center;
     }
     .entry-form button, .primary-btn {
+      width: 100%;
       padding: 10px 16px;
       border: 1px solid #2563eb;
       background: #2563eb;
@@ -300,6 +300,9 @@
       gap: 8px;
       margin-top: 16px;
     }
+    .modal-actions .primary-btn {
+      width: auto;
+    }
 
     /* 지도표시 테이블 */
     .report-controls {
@@ -307,6 +310,7 @@
       align-items: center;
       gap: 10px;
       margin-bottom: 12px;
+      flex-wrap: wrap;
     }
     .table-wrap {
       overflow: auto;
@@ -338,6 +342,7 @@
       <h1 onclick="openAdminReport()">지도표시</h1>
       <div class="entry-form">
         <input id="nicknameInput" type="text" placeholder="닉네임" maxlength="20" />
+        <input id="entryCodeInput" type="password" inputmode="numeric" placeholder="입장코드" maxlength="20" />
         <button id="enterBtn" type="button">입장</button>
       </div>
       <div id="entryError" class="error-msg"></div>
@@ -347,7 +352,7 @@
   <!-- 메인 앱 화면 -->
   <section id="appScreen">
     <div id="topbar">
-      <!-- 지도 검색 기능 추가 -->
+      <!-- 지도 검색 기능 -->
       <div class="search-group">
         <input id="searchInput" type="text" placeholder="주소 검색" />
         <button id="searchBtn" class="btn-sm" type="button">검색</button>
@@ -401,12 +406,13 @@
     </div>
   </div>
 
-  <!-- 지도표시(관리자 전용 날짜별 테이블) 모달 -->
+  <!-- 지도표시(관리자 전용 날짜별 전체 현황 테이블) 모달 -->
   <div id="reportModal" class="modal-backdrop">
     <div class="modal-box wide">
-      <div class="modal-title">지도표시 내역</div>
+      <div class="modal-title">지도표시 전체 현황</div>
       <div class="report-controls">
         <label><b>조회 날짜:</b> <input id="reportDateInput" type="date" /></label>
+        <button id="showAllDatesBtn" class="btn-sm" type="button">전체 날짜 보기</button>
         <span id="reportCount" style="font-size:13px;color:#475569;"></span>
       </div>
       <div class="table-wrap">
@@ -436,10 +442,9 @@
       getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import {
-      getDatabase, ref, push, onValue, remove, serverTimestamp
+      getDatabase, ref, get, push, onValue, remove, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
-    const ALLOWED_EMAIL = "choi.june.7@gmail.com";
     // ▼ 여기에 브이월드(vworld.kr)에서 발급받은 인증키를 입력하세요.
     const VWORLD_API_KEY = "5051D3C6-6A86-408F-88F3-59216758A697";
 
@@ -458,6 +463,8 @@
     const provider = new GoogleAuthProvider();
     const db = getDatabase(app);
     const markersRef = ref(db, "map_markers");
+    const entryCodeRef = ref(db, "entrycode");
+    const adminsRef = ref(db, "admins");
 
     function toKstDateKey(date = new Date()) {
       return new Intl.DateTimeFormat("sv-SE", {
@@ -482,6 +489,7 @@
     const localMarkers = new Map();
     let currentNickname = "";
     let isAdmin = false;
+    let showAllReportDates = false;
 
     // OpenLayers / VWorld 관련 상태
     let map = null;
@@ -504,8 +512,24 @@
       popupEl.style.display = "none";
     }
 
-    onAuthStateChanged(auth, (user) => {
-      isAdmin = Boolean(user && (user.email || "").toLowerCase() === ALLOWED_EMAIL);
+    // Firebase Rule 기반 관리자 여부 확인 (HTML에 이메일 하드코딩 없음)
+    async function checkAdminByFirebaseRule(user) {
+      if (!user) return false;
+      try {
+        const snap = await get(adminsRef);
+        if (!snap.exists()) return false;
+        const val = snap.val();
+        if (typeof val === "object" && val !== null) {
+          return Boolean(val[user.uid] === true || Object.keys(val).length > 0);
+        }
+        return Boolean(val);
+      } catch (e) {
+        return false;
+      }
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      isAdmin = await checkAdminByFirebaseRule(user);
       renderFilteredMarkers();
     });
 
@@ -557,7 +581,7 @@
         allMarkers = mergeWithLocal(serverList);
         renderFilteredMarkers();
         if (document.getElementById("reportModal").classList.contains("open")) {
-          renderReportTable(reportDateInput.value);
+          renderReportTable(reportDateInput.value, showAllReportDates);
         }
       }, (err) => {
         allMarkers = mergeWithLocal(allMarkers);
@@ -582,7 +606,6 @@
       });
     }
 
-    // JSONP 헬퍼 (브라우저에서 브이월드 API CORS 회피용)
     function fetchJsonp(url) {
       return new Promise((resolve, reject) => {
         const callbackName = "vworld_cb_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
@@ -617,7 +640,6 @@
     async function initMapOnce() {
       if (map) return;
 
-      // 브이월드 2D 일반지도 타일 레이어 (Base)
       const vworldBaseLayer = new ol.layer.Tile({
         source: new ol.source.XYZ({
           url: `https://api.vworld.kr/req/wmts/1.0.0/${encodeURIComponent(VWORLD_API_KEY)}/Base/{z}/{y}/{x}.png`,
@@ -655,7 +677,6 @@
       });
 
       map.on("singleclick", async (evt) => {
-        // 기존 마커 클릭 여부 확인
         const clickedFeature = map.forEachFeatureAtPixel(evt.pixel, (feature) => {
           return feature.get("markerData") ? feature : null;
         });
@@ -673,16 +694,15 @@
             : "";
 
           popupContentEl.innerHTML =
-            `<div>${nick}</div>` +
-            `<div>${address}</div>` +
-            `<div>${timestampText}</div>` +
+            `<div>[${nick}]</div>` +
+            `<div>[${address}]</div>` +
+            `<div>[${timestampText}]</div>` +
             `${deleteBtnHtml}`;
           popupEl.style.display = "block";
           popupOverlay.setPosition(clickedFeature.getGeometry().getCoordinates());
           return;
         }
 
-        // 빈 공간 클릭 시 마커 등록 흐름
         closePopup();
         const [lng, lat] = ol.proj.toLonLat(evt.coordinate);
         const colorSelect = document.getElementById("colorSelect");
@@ -727,7 +747,6 @@
       setStatus(`선택 날짜 마커 ${filtered.length}건`);
     }
 
-    // 브이월드 Search API (장소/주소 검색)
     const searchInput = document.getElementById("searchInput");
     const searchBtn = document.getElementById("searchBtn");
     const searchResultsEl = document.getElementById("searchResults");
@@ -745,9 +764,7 @@
       searchResultsEl.style.display = "block";
 
       try {
-        // 1차: 장소(POI) 검색
         const placeUrl = `https://api.vworld.kr/req/search?service=search&request=search&version=2.0&crs=EPSG:4326&size=10&page=1&query=${encodeURIComponent(query)}&type=place&format=json&errorformat=json&key=${encodeURIComponent(VWORLD_API_KEY)}`;
-        // 2차: 도로명 주소 검색
         const addrUrl = `https://api.vworld.kr/req/search?service=search&request=search&version=2.0&crs=EPSG:4326&size=10&page=1&query=${encodeURIComponent(query)}&type=address&category=road&format=json&errorformat=json&key=${encodeURIComponent(VWORLD_API_KEY)}`;
 
         const [placeRes, addrRes] = await Promise.allSettled([
@@ -823,7 +840,7 @@
       if (!target) return;
       const isOwner = Boolean(currentNickname) && (target.nickname || "").trim() === currentNickname.trim();
       if (!isAdmin && !isOwner) {
-        alert("본인이 등록한 마커만 삭제할 수 있습니다.");
+        alert("관리자 또는 본인 닉네임으로 등록한 마커만 삭제할 수 있습니다.");
         return;
       }
       if (!confirm("이 마커를 삭제하시겠습니까?")) return;
@@ -842,14 +859,35 @@
       }
     };
 
-    // 누구나 닉네임만 입력하면 입장 가능
+    // [입장] 버튼 클릭 시 Firebase [데이터] 탭의 entrycode를 읽어와 검증
     document.getElementById("enterBtn").addEventListener("click", async () => {
       const nick = document.getElementById("nicknameInput").value.trim();
+      const inputCode = document.getElementById("entryCodeInput").value.trim();
       const errEl = document.getElementById("entryError");
+
       if (!nick) {
         errEl.textContent = "닉네임을 입력해 주세요.";
         return;
       }
+      if (!inputCode) {
+        errEl.textContent = "입장코드를 입력해 주세요.";
+        return;
+      }
+
+      errEl.textContent = "입장코드 확인 중...";
+
+      try {
+        const snap = await get(entryCodeRef);
+        const dbCode = snap.exists() ? String(snap.val()).trim() : "";
+        if (!dbCode || inputCode !== dbCode) {
+          errEl.textContent = "입장코드가 일치하지 않습니다.";
+          return;
+        }
+      } catch (e) {
+        errEl.textContent = "입장코드 확인 오류: " + e.message;
+        return;
+      }
+
       errEl.textContent = "";
       currentNickname = nick;
       localStorage.setItem("map_nickname", nick);
@@ -864,17 +902,17 @@
       }
     });
 
-    // <h1>지도표시</h1> onclick -> choi.june.7@gmail.com 인증 후 테이블 오픈
+    // <h1>지도표시</h1> 클릭 -> Google 로그인 후 Firebase Rule 기준 관리자 확인 및 전체 현황 오픈
     window.openAdminReport = async function () {
       const errEl = document.getElementById("entryError");
       try {
         let user = auth.currentUser;
-        if (!user || (user.email || "").toLowerCase() !== ALLOWED_EMAIL) {
+        if (!user) {
           const cred = await signInWithPopup(auth, provider);
           user = cred.user;
         }
-        const email = (user.email || "").toLowerCase();
-        if (email !== ALLOWED_EMAIL) {
+        const allowed = await checkAdminByFirebaseRule(user);
+        if (!allowed) {
           await signOut(auth);
           isAdmin = false;
           const msg = "권한이 없는 계정입니다.";
@@ -885,9 +923,20 @@
         isAdmin = true;
         if (errEl) errEl.textContent = "";
         startRealtimeSync();
+        const snap = await get(markersRef);
+        const raw = snap.val() || {};
+        const serverList = Object.entries(raw).map(([id, d]) => {
+          const dt = typeof d.createdAt === "number" ? new Date(d.createdAt) : null;
+          const dateKey = d.dateKey || (dt ? toKstDateKey(dt) : todayKey);
+          const timestampText = d.timestampText || (dt ? dt.toLocaleString("ko-KR") : "");
+          return { id, ...d, dateKey, timestampText };
+        });
+        allMarkers = mergeWithLocal(serverList);
+
         const targetDate = reportDateInput.value || filterDateInput.value || todayKey;
         reportDateInput.value = targetDate;
-        renderReportTable(targetDate);
+        showAllReportDates = false;
+        renderReportTable(targetDate, false);
         document.getElementById("reportModal").classList.add("open");
       } catch (e) {
         const msg = "로그인 오류: " + e.message;
@@ -956,13 +1005,17 @@
       }
     });
 
-    function renderReportTable(dateKey) {
+    function renderReportTable(dateKey, showAll = false) {
       const tbody = document.getElementById("reportTableBody");
-      const rows = allMarkers.filter((m) => m.dateKey === dateKey);
-      document.getElementById("reportCount").textContent = `총 ${rows.length}건`;
+      const rows = showAll
+        ? [...allMarkers]
+        : allMarkers.filter((m) => m.dateKey === dateKey);
+      document.getElementById("reportCount").textContent = showAll
+        ? `전체 총 ${rows.length}건`
+        : `총 ${rows.length}건`;
 
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:#64748b;">해당 날짜에 등록된 데이터가 없습니다.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:#64748b;">등록된 데이터가 없습니다.</td></tr>`;
         return;
       }
 
@@ -975,9 +1028,16 @@
       `).join("");
     }
 
-    reportDateInput.addEventListener("change", (e) => renderReportTable(e.target.value));
+    reportDateInput.addEventListener("change", (e) => {
+      showAllReportDates = false;
+      renderReportTable(e.target.value, false);
+    });
 
-    // 브이월드 역지오코딩(좌표 -> 주소) + Nominatim 폴백
+    document.getElementById("showAllDatesBtn").addEventListener("click", () => {
+      showAllReportDates = true;
+      renderReportTable(reportDateInput.value, true);
+    });
+
     async function reverseGeocodeRoad(lat, lng) {
       try {
         const url = `https://api.vworld.kr/req/address?service=address&request=getAddress&version=2.0&crs=epsg:4326&point=${lng},${lat}&format=json&type=both&zipcode=false&simple=false&key=${encodeURIComponent(VWORLD_API_KEY)}`;
