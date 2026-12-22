@@ -360,6 +360,7 @@
 
     const selectedDates = new Set([todayKey]);
     let allMarkers = [];
+    const localMarkers = new Map();
     let currentNickname = "";
     let isAdmin = false;
     let map = null;
@@ -421,23 +422,35 @@
       renderFilteredMarkers();
     });
 
+    function mergeWithLocal(serverList) {
+      const mapById = new Map(serverList.map((m) => [m.id, m]));
+      localMarkers.forEach((m, id) => {
+        if (!mapById.has(id)) mapById.set(id, m);
+      });
+      return [...mapById.values()].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    }
+
     function startRealtimeSync() {
       if (unsubscribeMarkers) return;
       unsubscribeMarkers = onValue(markersRef, (snap) => {
         const raw = snap.val() || {};
-        allMarkers = Object.entries(raw).map(([id, d]) => {
+        const serverList = Object.entries(raw).map(([id, d]) => {
           const dt = typeof d.createdAt === "number" ? new Date(d.createdAt) : null;
           const dateKey = d.dateKey || (dt ? toKstDateKey(dt) : todayKey);
           const timestampText = d.timestampText || (dt ? dt.toLocaleString("ko-KR") : "");
+          if (localMarkers.has(id)) localMarkers.delete(id);
           return { id, ...d, dateKey, timestampText };
-        }).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        });
 
+        allMarkers = mergeWithLocal(serverList);
         renderFilteredMarkers();
         if (document.getElementById("reportModal").classList.contains("open")) {
           renderReportTable(reportDateInput.value);
         }
       }, (err) => {
-        setStatus("동기화 오류");
+        allMarkers = mergeWithLocal(allMarkers);
+        renderFilteredMarkers();
+        setStatus(`동기화 오류: ${err.code || err.message}`);
         console.error(err);
       });
     }
@@ -549,6 +562,9 @@
       try {
         setStatus("삭제 중...");
         await remove(ref(db, `map_markers/${markerId}`));
+        localMarkers.delete(markerId);
+        allMarkers = allMarkers.filter((m) => m.id !== markerId);
+        renderFilteredMarkers();
         if (infoWindow) infoWindow.close();
         setStatus("삭제 완료");
       } catch (e) {
@@ -639,7 +655,7 @@
 
       try {
         setStatus("저장 중...");
-        await push(markersRef, {
+        const payload = {
           nickname: currentNickname,
           color: item.color,
           address: item.address,
@@ -648,12 +664,22 @@
           dateKey,
           timestampText,
           createdAt: serverTimestamp()
-        });
+        };
+        const pushedRef = await push(markersRef, payload);
+
+        const localEntry = {
+          id: pushedRef.key,
+          ...payload,
+          createdAt: now.getTime()
+        };
+        localMarkers.set(pushedRef.key, localEntry);
+        allMarkers = mergeWithLocal(allMarkers);
 
         if (previewMarker) { previewMarker.setMap(null); previewMarker = null; }
         selectedDates.add(dateKey);
         filterDateInput.value = dateKey;
         renderDateChips();
+        renderFilteredMarkers();
         setStatus("저장 완료");
       } catch (e) {
         setStatus("저장 실패");
