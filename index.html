@@ -17,6 +17,8 @@
     }
 
 
+
+
     /* 입장 화면 */
     #entryScreen {
       height: 100%;
@@ -79,6 +81,8 @@
       font-weight: 600;
       min-height: 18px;
     }
+
+
 
 
     /* 앱 화면 */
@@ -153,6 +157,8 @@
     }
 
 
+
+
     .btn-sm {
       padding: 6px 10px;
       border: 1px solid #cbd5e1;
@@ -212,6 +218,8 @@
     }
 
 
+
+
     /* 지도 팝업(InfoWindow 대체) */
     .ol-popup {
       position: absolute;
@@ -263,6 +271,8 @@
     .ol-popup-closer:hover {
       color: #0f172a;
     }
+
+
 
 
     /* 모달 공통 */
@@ -319,6 +329,8 @@
     }
 
 
+
+
     /* 지도표시 테이블 */
     .report-controls {
       display: flex;
@@ -352,6 +364,8 @@
 <body>
 
 
+
+
   <!-- 입장 화면 -->
   <section id="entryScreen">
     <div class="entry-card">
@@ -365,18 +379,16 @@
   </section>
 
 
+
+
   <!-- 입장코드 입력 모달 -->
   <div id="entryCodeModal" class="modal-backdrop">
     <div class="modal-box">
-      <div class="modal-title"></div>
-      <input id="entryCodeModalInput" class="modal-input" type="password" inputmode="numeric" placeholder="CODE" maxlength="20" />
-      <div id="entryCodeModalError" class="error-msg"></div>
-      <div class="modal-actions">
-        <button id="cancelEntryCodeBtn" class="btn-sm" type="button">취소</button>
-        <button id="submitEntryCodeBtn" class="primary-btn" type="button">확인</button>
-      </div>
+      <input id="entryCodeModalInput" class="modal-input" type="password" inputmode="numeric" placeholder="CODE" maxlength="20" autocomplete="off" />
     </div>
   </div>
+
+
 
 
   <!-- 메인 앱 화면 -->
@@ -388,6 +400,8 @@
         <button id="searchBtn" class="btn-sm" type="button">검색</button>
         <div id="searchResults"></div>
       </div>
+
+
 
 
       <label>
@@ -406,6 +420,8 @@
       </label>
 
 
+
+
       <label>
         <b>날짜:</b>
         <input id="filterDateInput" type="date" />
@@ -414,8 +430,12 @@
       <div id="dateChips"></div>
 
 
+
+
       <span id="status"></span>
     </div>
+
+
 
 
     <div id="map">
@@ -425,6 +445,8 @@
       </div>
     </div>
   </section>
+
+
 
 
   <!-- 마커 등록 확인 모달 -->
@@ -440,6 +462,8 @@
       </div>
     </div>
   </div>
+
+
 
 
   <!-- 지도표시(관리자 전용 날짜별 전체 현황 테이블) 모달 -->
@@ -470,8 +494,12 @@
   </div>
 
 
+
+
   <!-- OpenLayers JS -->
   <script src="https://cdn.jsdelivr.net/npm/ol@v10.3.1/dist/ol.js"></script>
+
+
 
 
   <script type="module">
@@ -484,8 +512,12 @@
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
 
+
+
     // ▼ 여기에 브이월드(vworld.kr)에서 발급받은 인증키를 입력하세요.
     const VWORLD_API_KEY = "5051D3C6-6A86-408F-88F3-59216758A697";
+
+
 
 
     const firebaseConfig = {
@@ -499,6 +531,8 @@
     };
 
 
+
+
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const provider = new GoogleAuthProvider();
@@ -506,6 +540,8 @@
     const markersRef = ref(db, "map_markers");
     const entryCodeRef = ref(db, "entrycode");
     const adminsRef = ref(db, "admins");
+
+
 
 
     function toKstDateKey(date = new Date()) {
@@ -516,6 +552,8 @@
     }
 
 
+
+
     const todayKey = toKstDateKey();
     const filterDateInput = document.getElementById("filterDateInput");
     const reportDateInput = document.getElementById("reportDateInput");
@@ -523,10 +561,14 @@
     reportDateInput.value = todayKey;
 
 
+
+
     const savedNick = localStorage.getItem("map_nickname");
     if (savedNick) {
       document.getElementById("nicknameInput").value = savedNick;
     }
+
+
 
 
     const selectedDates = new Set([todayKey]);
@@ -538,6 +580,8 @@
     let showAllReportDates = false;
 
 
+
+
     // OpenLayers / VWorld 관련 상태
     let map = null;
     let markerSource = null;
@@ -547,14 +591,20 @@
     let unsubscribeMarkers = null;
 
 
+
+
     const popupEl = document.getElementById("popup");
     const popupContentEl = document.getElementById("popupContent");
     const popupCloserEl = document.getElementById("popupCloser");
 
 
+
+
     popupCloserEl.addEventListener("click", () => {
       closePopup();
     });
+
+
 
 
     function closePopup() {
@@ -563,11 +613,15 @@
     }
 
 
+
+
     // 현재 세션에서 내가 등록한 마커거나 관리자일 때만 삭제 가능(재입장·새로고침 시 초기화)
     function canDeleteMarker(marker) {
       if (!marker) return false;
       return Boolean(isAdmin) || sessionOwnedMarkerIds.has(marker.id);
     }
+
+
 
 
     // DB 노드가 없어도 Firebase Rule 통과 여부로 관리자 판별
@@ -582,10 +636,14 @@
     }
 
 
+
+
     onAuthStateChanged(auth, async (user) => {
       isAdmin = await checkAdminByFirebaseRule(user);
       renderFilteredMarkers();
     });
+
+
 
 
     function renderDateChips() {
@@ -606,6 +664,8 @@
     renderDateChips();
 
 
+
+
     document.getElementById("addDateBtn").addEventListener("click", () => {
       const val = filterDateInput.value;
       if (!val) return;
@@ -615,6 +675,8 @@
     });
 
 
+
+
     function mergeWithLocal(serverList) {
       const mapById = new Map(serverList.map((m) => [m.id, m]));
       localMarkers.forEach((m, id) => {
@@ -622,6 +684,8 @@
       });
       return [...mapById.values()].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
     }
+
+
 
 
     function startRealtimeSync() {
@@ -637,6 +701,8 @@
         });
 
 
+
+
         allMarkers = mergeWithLocal(serverList);
         renderFilteredMarkers();
         if (document.getElementById("reportModal").classList.contains("open")) {
@@ -649,6 +715,8 @@
         console.error(err);
       });
     }
+
+
 
 
     function createPinStyle(hex) {
@@ -667,6 +735,8 @@
     }
 
 
+
+
     function fetchJsonp(url) {
       return new Promise((resolve, reject) => {
         const callbackName = "vworld_cb_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
@@ -677,11 +747,15 @@
         }, 8000);
 
 
+
+
         function cleanup() {
           clearTimeout(timer);
           if (script.parentNode) script.parentNode.removeChild(script);
           delete window[callbackName];
         }
+
+
 
 
         window[callbackName] = (data) => {
@@ -690,10 +764,14 @@
         };
 
 
+
+
         script.onerror = () => {
           cleanup();
           reject(new Error("브이월드 API 호출에 실패했습니다."));
         };
+
+
 
 
         const sep = url.includes("?") ? "&" : "?";
@@ -703,8 +781,12 @@
     }
 
 
+
+
     async function initMapOnce() {
       if (map) return;
+
+
 
 
       const vworldBaseLayer = new ol.layer.Tile({
@@ -715,11 +797,15 @@
       });
 
 
+
+
       markerSource = new ol.source.Vector();
       const markerLayer = new ol.layer.Vector({
         source: markerSource,
         zIndex: 10
       });
+
+
 
 
       previewSource = new ol.source.Vector();
@@ -729,10 +815,14 @@
       });
 
 
+
+
       popupOverlay = new ol.Overlay({
         element: popupEl,
         autoPan: { animation: { duration: 200 } }
       });
+
+
 
 
       map = new ol.Map({
@@ -748,10 +838,14 @@
       });
 
 
+
+
       map.on("singleclick", async (evt) => {
         const clickedFeature = map.forEachFeatureAtPixel(evt.pixel, (feature) => {
           return feature.get("markerData") ? feature : null;
         });
+
+
 
 
         if (clickedFeature) {
@@ -762,9 +856,13 @@
           const canDelete = canDeleteMarker(m);
 
 
+
+
           const deleteBtnHtml = canDelete
             ? `<button type="button" class="btn-danger" onclick="deleteMarker('${escapeHtml(m.id)}')">삭제</button>`
             : "";
+
+
 
 
           popupContentEl.innerHTML =
@@ -778,6 +876,8 @@
         }
 
 
+
+
         closePopup();
         const [lng, lat] = ol.proj.toLonLat(evt.coordinate);
         const colorSelect = document.getElementById("colorSelect");
@@ -785,8 +885,12 @@
         const colorName = colorSelect.options[colorSelect.selectedIndex].dataset.name;
 
 
+
+
         setStatus("주소 조회 중...");
         const address = await reverseGeocodeRoad(lat, lng);
+
+
 
 
         previewSource.clear();
@@ -795,6 +899,8 @@
         });
         previewFeature.setStyle(createPinStyle(color));
         previewSource.addFeature(previewFeature);
+
+
 
 
         pendingMarker = { lat, lng, color, colorName, address };
@@ -806,13 +912,19 @@
       });
 
 
+
+
       renderFilteredMarkers();
     }
+
+
 
 
     function renderFilteredMarkers() {
       if (!map || !markerSource) return;
       markerSource.clear();
+
+
 
 
       const filtered = allMarkers.filter((m) => selectedDates.has(m.dateKey));
@@ -829,9 +941,13 @@
     }
 
 
+
+
     const searchInput = document.getElementById("searchInput");
     const searchBtn = document.getElementById("searchBtn");
     const searchResultsEl = document.getElementById("searchResults");
+
+
 
 
     async function performSearch() {
@@ -843,9 +959,13 @@
       if (!map) return;
 
 
+
+
       setStatus("검색 중...");
       searchResultsEl.innerHTML = `<div class="search-item"><span>검색 중...</span></div>`;
       searchResultsEl.style.display = "block";
+
+
 
 
       try {
@@ -853,10 +973,14 @@
         const addrUrl = `https://api.vworld.kr/req/search?service=search&request=search&version=2.0&crs=EPSG:4326&size=10&page=1&query=${encodeURIComponent(query)}&type=address&category=road&format=json&errorformat=json&key=${encodeURIComponent(VWORLD_API_KEY)}`;
 
 
+
+
         const [placeRes, addrRes] = await Promise.allSettled([
           fetchJsonp(placeUrl),
           fetchJsonp(addrUrl)
         ]);
+
+
 
 
         const items = [];
@@ -884,11 +1008,15 @@
         }
 
 
+
+
         if (!items.length) {
           searchResultsEl.innerHTML = `<div class="search-item"><span>검색 결과가 없습니다.</span></div>`;
           setStatus("검색 결과 없음");
           return;
         }
+
+
 
 
         searchResultsEl.innerHTML = "";
@@ -912,6 +1040,8 @@
     }
 
 
+
+
     searchBtn.addEventListener("click", performSearch);
     searchInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
@@ -926,6 +1056,8 @@
     });
 
 
+
+
     window.deleteMarker = async function (markerId) {
       const target = allMarkers.find((m) => m.id === markerId);
       if (!target) return;
@@ -934,6 +1066,8 @@
         return;
       }
       if (!confirm("이 마커를 삭제하시겠습니까?")) return;
+
+
 
 
       try {
@@ -952,65 +1086,27 @@
     };
 
 
-    // [입장] 버튼 클릭 -> 닉네임 확인 후 입장코드 모달 오픈
+
+
+    // [입장] 버튼 클릭 -> 팀명 확인 후 입장코드 모달 오픈
     const entryCodeModal = document.getElementById("entryCodeModal");
     const entryCodeModalInput = document.getElementById("entryCodeModalInput");
-    const entryCodeModalError = document.getElementById("entryCodeModalError");
+    let cachedEntryCode = null;
+    let isEnteringByCode = false;
+    let entryCheckTimer = null;
 
+    function isEntryCodeMatched(rawCode, inputCode) {
+      if (!inputCode || rawCode == null) return false;
+      return (
+        (typeof rawCode === "string" && rawCode.trim() === inputCode) ||
+        (typeof rawCode === "object" && Object.prototype.hasOwnProperty.call(rawCode, inputCode))
+      );
+    }
 
-    document.getElementById("enterBtn").addEventListener("click", () => {
-      const nick = document.getElementById("nicknameInput").value.trim();
-      const errEl = document.getElementById("entryError");
-      if (!nick) {
-        errEl.textContent = "닉네임을 입력해 주세요.";
-        return;
-      }
-      errEl.textContent = "";
-      currentNickname = nick;
-      entryCodeModalError.textContent = "";
-      entryCodeModalInput.value = "";
-      entryCodeModal.classList.add("open");
-      setTimeout(() => entryCodeModalInput.focus(), 50);
-    });
-
-
-    document.getElementById("cancelEntryCodeBtn").addEventListener("click", () => {
+    async function completeEntry() {
+      if (isEnteringByCode) return;
+      isEnteringByCode = true;
       entryCodeModal.classList.remove("open");
-      entryCodeModalError.textContent = "";
-    });
-
-
-    async function verifyAndEnter() {
-      const inputCode = entryCodeModalInput.value.trim();
-      if (!inputCode) {
-        entryCodeModalError.textContent = "담당자에게 문의하세요!";
-        return;
-      }
-
-
-      entryCodeModalError.textContent = "확인 중";
-
-
-      try {
-        const snap = await get(entryCodeRef);
-        const rawCode = snap.exists() ? snap.val() : null;
-        const isValidCode =
-          (typeof rawCode === "string" && rawCode.trim() === inputCode) ||
-          (typeof rawCode === "object" && rawCode !== null && Object.prototype.hasOwnProperty.call(rawCode, inputCode));
-
-
-        if (!isValidCode) {
-          entryCodeModalError.textContent = "일치하지 않습니다.";
-          return;
-        }
-      } catch (e) {
-        entryCodeModalError.textContent = "확인 오류: ";
-        return;
-      }
-
-
-      entryCodeModal.classList.remove("open");
-      entryCodeModalError.textContent = "";
       localStorage.setItem("map_nickname", currentNickname);
       document.getElementById("entryScreen").style.display = "none";
       document.getElementById("appScreen").style.display = "flex";
@@ -1020,17 +1116,65 @@
       } catch (e) {
         setStatus("지도 로드 실패");
         alert("지도 로드 오류");
+      } finally {
+        isEnteringByCode = false;
       }
     }
 
+    async function checkAutoEntryCode() {
+      if (isEnteringByCode || !entryCodeModal.classList.contains("open")) return;
+      const inputCode = entryCodeModalInput.value.trim();
+      if (!inputCode) return;
 
-    document.getElementById("submitEntryCodeBtn").addEventListener("click", verifyAndEnter);
-    entryCodeModalInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        verifyAndEnter();
+      if (cachedEntryCode === null) {
+        try {
+          const snap = await get(entryCodeRef);
+          cachedEntryCode = snap.exists() ? snap.val() : "";
+        } catch (e) {
+          return;
+        }
+      }
+
+      if (isEntryCodeMatched(cachedEntryCode, inputCode)) {
+        await completeEntry();
+      }
+    }
+
+    document.getElementById("enterBtn").addEventListener("click", () => {
+      const nick = document.getElementById("nicknameInput").value.trim();
+      const errEl = document.getElementById("entryError");
+      if (!nick) {
+        errEl.textContent = "팀명을 입력해 주세요.";
+        return;
+      }
+      errEl.textContent = "";
+      currentNickname = nick;
+      cachedEntryCode = null;
+      entryCodeModalInput.value = "";
+      entryCodeModal.classList.add("open");
+      setTimeout(() => entryCodeModalInput.focus(), 50);
+    });
+
+    entryCodeModalInput.addEventListener("input", () => {
+      clearTimeout(entryCheckTimer);
+      entryCheckTimer = setTimeout(checkAutoEntryCode, 120);
+    });
+
+    entryCodeModal.addEventListener("click", (e) => {
+      if (e.target === entryCodeModal) {
+        clearTimeout(entryCheckTimer);
+        entryCodeModal.classList.remove("open");
       }
     });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && entryCodeModal.classList.contains("open")) {
+        clearTimeout(entryCheckTimer);
+        entryCodeModal.classList.remove("open");
+      }
+    });
+
+
 
 
     // <h1>지도표시</h1> 클릭 -> Google 로그인 후 Firebase Rule 기준 관리자 확인 및 전체 현황 오픈
@@ -1065,6 +1209,8 @@
         allMarkers = mergeWithLocal(serverList);
 
 
+
+
         const targetDate = reportDateInput.value || filterDateInput.value || todayKey;
         reportDateInput.value = targetDate;
         showAllReportDates = false;
@@ -1078,9 +1224,13 @@
     };
 
 
+
+
     window.closeReportModal = function () {
       document.getElementById("reportModal").classList.remove("open");
     };
+
+
 
 
     document.getElementById("cancelConfirmBtn").addEventListener("click", () => {
@@ -1091,11 +1241,15 @@
     });
 
 
+
+
     document.getElementById("okConfirmBtn").addEventListener("click", async () => {
       if (!pendingMarker) return;
       const item = { ...pendingMarker };
       document.getElementById("confirmModal").classList.remove("open");
       pendingMarker = null;
+
+
 
 
       const now = new Date();
@@ -1106,6 +1260,8 @@
         hour: "2-digit", minute: "2-digit", second: "2-digit",
         hour12: false
       }).format(now);
+
+
 
 
       try {
@@ -1124,6 +1280,8 @@
         sessionOwnedMarkerIds.add(pushedRef.key);
 
 
+
+
         const localEntry = {
           id: pushedRef.key,
           ...payload,
@@ -1131,6 +1289,8 @@
         };
         localMarkers.set(pushedRef.key, localEntry);
         allMarkers = mergeWithLocal(allMarkers);
+
+
 
 
         if (previewSource) previewSource.clear();
@@ -1146,6 +1306,8 @@
     });
 
 
+
+
     function renderReportTable(dateKey, showAll = false) {
       const tbody = document.getElementById("reportTableBody");
       const rows = showAll
@@ -1156,10 +1318,14 @@
         : `총 ${rows.length}건`;
 
 
+
+
       if (!rows.length) {
         tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:#64748b;">등록된 데이터가 없습니다.</td></tr>`;
         return;
       }
+
+
 
 
       tbody.innerHTML = rows.map((r) => `
@@ -1172,16 +1338,22 @@
     }
 
 
+
+
     reportDateInput.addEventListener("change", (e) => {
       showAllReportDates = false;
       renderReportTable(e.target.value, false);
     });
 
 
+
+
     document.getElementById("showAllDatesBtn").addEventListener("click", () => {
       showAllReportDates = true;
       renderReportTable(reportDateInput.value, true);
     });
+
+
 
 
     async function reverseGeocodeRoad(lat, lng) {
@@ -1196,6 +1368,8 @@
           if (text) return text;
         }
       } catch (e) {}
+
+
 
 
       try {
@@ -1218,9 +1392,13 @@
     }
 
 
+
+
     function setStatus(text) {
       document.getElementById("status").textContent = text;
     }
+
+
 
 
     function escapeHtml(str) {
