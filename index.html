@@ -375,7 +375,7 @@
     <div id="topbar">
       <!-- 지도 검색 기능 -->
       <div class="search-group">
-        <input id="searchInput" type="text" placeholder="장소 또는 주소 검색" />
+        <input id="searchInput" type="text" placeholder="주소 검색" />
         <button id="searchBtn" class="btn-sm" type="button">검색</button>
         <div id="searchResults"></div>
       </div>
@@ -856,7 +856,7 @@
       if (!target) return;
       const isOwner = Boolean(currentNickname) && (target.nickname || "").trim() === currentNickname.trim();
       if (!isAdmin && !isOwner) {
-        alert("관리자 또는 본인 닉네임으로 등록한 마커만 삭제할 수 있습니다.");
+        alert("본인이 등록한 마커만 삭제할 수 있습니다.");
         return;
       }
       if (!confirm("이 마커를 삭제하시겠습니까?")) return;
@@ -871,7 +871,7 @@
         setStatus("삭제 완료");
       } catch (e) {
         setStatus("삭제 실패");
-        alert("삭제 오류: " + e.message);
+        alert("삭제 오류: ");
       }
     };
 
@@ -903,11 +903,11 @@
     async function verifyAndEnter() {
       const inputCode = entryCodeModalInput.value.trim();
       if (!inputCode) {
-        entryCodeModalError.textContent = "입장코드를 입력해 주세요.";
+        entryCodeModalError.textContent = "담당자에게 문의하세요!";
         return;
       }
 
-      entryCodeModalError.textContent = "입장코드 확인 중...";
+      entryCodeModalError.textContent = "확인 중";
 
       try {
         const snap = await get(entryCodeRef);
@@ -917,11 +917,11 @@
           (typeof rawCode === "object" && rawCode !== null && Object.prototype.hasOwnProperty.call(rawCode, inputCode));
 
         if (!isValidCode) {
-          entryCodeModalError.textContent = "입장코드가 일치하지 않습니다.";
+          entryCodeModalError.textContent = "일치하지 않습니다.";
           return;
         }
       } catch (e) {
-        entryCodeModalError.textContent = "입장코드 확인 오류: " + e.message;
+        entryCodeModalError.textContent = "확인 오류: ";
         return;
       }
 
@@ -935,7 +935,7 @@
         startRealtimeSync();
       } catch (e) {
         setStatus("지도 로드 실패");
-        alert("브이월드 지도 로드 오류: " + e.message);
+        alert("지도 로드 오류");
       }
     }
 
@@ -960,7 +960,7 @@
         if (!allowed) {
           await signOut(auth);
           isAdmin = false;
-          const msg = "권한이 없는 계정입니다.";
+          const msg = "권한이 없습니다";
           if (errEl) errEl.textContent = msg;
           alert(msg);
           return;
@@ -984,7 +984,7 @@
         renderReportTable(targetDate, false);
         document.getElementById("reportModal").classList.add("open");
       } catch (e) {
-        const msg = "로그인 오류: " + e.message;
+        const msg = "오류";
         if (errEl) errEl.textContent = msg;
         alert(msg);
       }
@@ -1046,7 +1046,7 @@
         setStatus("저장 완료");
       } catch (e) {
         setStatus("저장 실패");
-        alert("저장 오류: " + e.message);
+        alert("저장 오류: ");
       }
     });
 
