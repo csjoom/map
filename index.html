@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>지도표시</title>
+  <title>방림표시</title>
   <style>
     html, body {
       height: 100%;
@@ -315,7 +315,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
-      getAuth, GoogleAuthProvider, signInWithPopup, signOut
+      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import {
       getDatabase, ref, push, onValue, remove, serverTimestamp
@@ -357,6 +357,7 @@
     const selectedDates = new Set([todayKey]);
     let allMarkers = [];
     let currentNickname = "";
+    let isAdminAuthenticated = false;
     let map = null;
     let geocoder = null;
     let infoWindow = null;
@@ -365,6 +366,15 @@
     let pendingMarker = null;
     let unsubscribeMarkers = null;
     let mapsScriptPromise = null;
+
+    function syncAdminAuthState(user) {
+      isAdminAuthenticated = Boolean(user && (user.email || "").toLowerCase() === ALLOWED_EMAIL);
+      renderFilteredMarkers();
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      syncAdminAuthState(user);
+    });
 
     function loadGoogleMapsOnce() {
       if (window.google?.maps) return Promise.resolve(window.google.maps);
@@ -485,6 +495,11 @@
       renderFilteredMarkers();
     }
 
+    function canDeleteMarker(marker) {
+      if (isAdminAuthenticated) return true;
+      return Boolean(currentNickname) && (marker.nickname || "").trim() === currentNickname.trim();
+    }
+
     function renderFilteredMarkers() {
       if (!map || !window.google?.maps) return;
       markerObjects.forEach((m) => m.setMap(null));
@@ -495,7 +510,7 @@
         const nick = escapeHtml(m.nickname || "");
         const address = escapeHtml(m.address || "");
         const timestampText = escapeHtml(m.timestampText || "");
-        const isOwner = Boolean(currentNickname) && (m.nickname || "").trim() === currentNickname.trim();
+        const allowDelete = canDeleteMarker(m);
 
         const marker = new google.maps.Marker({
           position: { lat: Number(m.lat), lng: Number(m.lng) },
@@ -504,7 +519,7 @@
         });
 
         marker.addListener("click", () => {
-          const deleteBtnHtml = isOwner
+          const deleteBtnHtml = allowDelete
             ? `<button type="button" class="btn-danger" onclick="deleteOwnMarker('${escapeHtml(m.id)}')">삭제</button>`
             : "";
 
@@ -527,8 +542,12 @@
     window.deleteOwnMarker = async function (markerId) {
       const target = allMarkers.find((m) => m.id === markerId);
       if (!target) return;
-      if (!currentNickname || (target.nickname || "").trim() !== currentNickname.trim()) {
-        alert("본인 닉네임으로 등록한 마커만 삭제할 수 있습니다.");
+      const currentUserEmail = (auth.currentUser?.email || "").toLowerCase();
+      const isAdminNow = isAdminAuthenticated || currentUserEmail === ALLOWED_EMAIL;
+      const isOwnerNow = Boolean(currentNickname) && (target.nickname || "").trim() === currentNickname.trim();
+
+      if (!isAdminNow && !isOwnerNow) {
+        alert("본인 닉네임으로 등록한 마커 또는 관리자 계정만 삭제할 수 있습니다.");
         return;
       }
       if (!confirm("이 마커를 삭제하시겠습니까?")) return;
@@ -573,11 +592,13 @@
         const email = (user.email || "").toLowerCase();
         if (email !== ALLOWED_EMAIL) {
           await signOut(auth);
+          syncAdminAuthState(null);
           const msg = "권한이 없는 계정입니다.";
           if (errEl) errEl.textContent = msg;
           alert(msg);
           return;
         }
+        syncAdminAuthState(user);
         if (errEl) errEl.textContent = "";
         startRealtimeSync();
         const targetDate = reportDateInput.value || filterDateInput.value || todayKey;
