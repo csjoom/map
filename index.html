@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>지도표시</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     html, body {
       height: 100%;
@@ -152,21 +151,6 @@
       width: 100%;
     }
 
-    /* ○ 안 A~Z 마커 */
-    .alpha-marker {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      border: 2px solid #0f172a;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
-      font-weight: 900;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-      user-select: none;
-    }
-
     /* 모달 공통 */
     .modal-backdrop {
       display: none;
@@ -244,10 +228,10 @@
     <div class="entry-card">
       <h1 onclick="openAdminReport()" title="관리자 데이터 조회">지도표시</h1>
       <div class="entry-form">
-        <input id="nicknameInput" type="text" placeholder="팀" maxlength="20" />
+        <input id="nicknameInput" type="text" placeholder="닉네임" maxlength="20" />
         <button id="enterBtn" type="button">입장</button>
       </div>
-      <div class="auth-note">팀명을 정해서 입력하세요!</div>
+      <div class="auth-note">데이터 조회(제목 클릭)만 choi.june.7@gmail.com 계정으로 가능합니다.</div>
       <div id="entryError" class="error-msg"></div>
     </div>
   </section>
@@ -323,7 +307,6 @@
     </div>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
@@ -334,8 +317,8 @@
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
     const ALLOWED_EMAIL = "choi.june.7@gmail.com";
-    const VWORLD_API_KEY = "YOUR_VWORLD_API_KEY";
-    const VWORLD_DOMAIN = encodeURIComponent(window.location.hostname || "localhost");
+    const DEFAULT_LETTER = "A";
+    const GOOGLE_MAPS_API_KEY = "AIzaSyAM590G0lAsYm_QmXFVI0W5jixWzY8_edk";
 
     const firebaseConfig = {
       apiKey: "AIzaSyC8xsAxZjQgxOWWKM9RDLmU0ITTOEfKp48",
@@ -352,8 +335,6 @@
     const provider = new GoogleAuthProvider();
     const db = getDatabase(app);
     const markersRef = ref(db, "map_markers");
-
-    const DEFAULT_LETTER = "A";
 
     function toKstDateKey(date = new Date()) {
       return new Intl.DateTimeFormat("sv-SE", {
@@ -372,10 +353,33 @@
     let allMarkers = [];
     let currentNickname = "";
     let map = null;
-    let markerLayer = null;
+    let geocoder = null;
+    let infoWindow = null;
+    let markerObjects = [];
     let previewMarker = null;
     let pendingMarker = null;
     let unsubscribeMarkers = null;
+    let mapsScriptPromise = null;
+
+    function loadGoogleMapsOnce() {
+      if (window.google?.maps) return Promise.resolve(window.google.maps);
+      if (mapsScriptPromise) return mapsScriptPromise;
+
+      mapsScriptPromise = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}&language=ko&region=KR`;
+        script.async = true;
+        script.defer = true;
+        script.onload = () => {
+          if (window.google?.maps) resolve(window.google.maps);
+          else reject(new Error("Google Maps 객체를 불러오지 못했습니다."));
+        };
+        script.onerror = () => reject(new Error("Google Maps 스크립트 로드에 실패했습니다."));
+        document.head.appendChild(script);
+      });
+
+      return mapsScriptPromise;
+    }
 
     function renderDateChips() {
       const wrap = document.getElementById("dateChips");
@@ -420,51 +424,50 @@
       });
     }
 
-    function createVworldWmtsLayer(layerName) {
-      return L.tileLayer(
-        `https://api.vworld.kr/req/wmts/1.0.0/${VWORLD_API_KEY}/${layerName}/{z}/{y}/{x}.png?domain=${VWORLD_DOMAIN}`,
-        {
-          minZoom: 6,
-          maxZoom: 19,
-          attribution: "&copy; 국토교통부 브이월드"
-        }
-      );
+    function createPinIcon(letter, hex) {
+      const textColor = (hex === "#FACC15" || hex === "#FFFFFF") ? "#0F172A" : "#FFFFFF";
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 34 34">
+          <circle cx="17" cy="17" r="14" fill="${hex}" stroke="#0f172a" stroke-width="2.5"/>
+          <text x="17" y="22" text-anchor="middle" font-size="14" font-weight="900" font-family="Malgun Gothic, sans-serif" fill="${textColor}">${escapeHtml(letter)}</text>
+        </svg>
+      `.trim();
+      return {
+        url: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg),
+        scaledSize: new google.maps.Size(34, 34),
+        anchor: new google.maps.Point(17, 17)
+      };
     }
 
-    function initMapOnce() {
+    async function initMapOnce() {
       if (map) return;
-      map = L.map("map").setView([35.1595, 126.8526], 15);
+      const maps = await loadGoogleMapsOnce();
+      map = new maps.Map(document.getElementById("map"), {
+        center: { lat: 35.1595, lng: 126.8526 },
+        zoom: 16,
+        mapTypeControl: true,
+        streetViewControl: false
+      });
+      geocoder = new maps.Geocoder();
+      infoWindow = new maps.InfoWindow();
 
-      createVworldWmtsLayer("Base").addTo(map);
-      L.tileLayer.wms(
-        `https://api.vworld.kr/req/wms?key=${VWORLD_API_KEY}&domain=${VWORLD_DOMAIN}`,
-        {
-          layers: "lp_pa_cbnd",
-          styles: "lp_pa_cbnd",
-          format: "image/png",
-          transparent: true,
-          version: "1.3.0",
-          crs: L.CRS.EPSG3857,
-          minZoom: 14,
-          maxZoom: 19,
-          attribution: "&copy; 브이월드 연속지적도"
-        }
-      ).addTo(map);
-
-      markerLayer = L.layerGroup().addTo(map);
-
-      map.on("click", async (e) => {
-        const { lat, lng } = e.latlng;
+      map.addListener("click", async (e) => {
+        const lat = e.latLng.lat();
+        const lng = e.latLng.lng();
         const letter = DEFAULT_LETTER;
         const colorSelect = document.getElementById("colorSelect");
         const color = colorSelect.value;
         const colorName = colorSelect.options[colorSelect.selectedIndex].dataset.name;
 
         setStatus("주소 조회 중...");
-        const address = await reverseGeocodeVworldOrFallback(lat, lng);
+        const address = await reverseGeocodeRoad(lat, lng);
 
-        if (previewMarker) map.removeLayer(previewMarker);
-        previewMarker = L.marker([lat, lng], { icon: createAlphaIcon(letter, color) }).addTo(map);
+        if (previewMarker) previewMarker.setMap(null);
+        previewMarker = new maps.Marker({
+          position: { lat, lng },
+          map,
+          icon: createPinIcon(letter, color)
+        });
 
         pendingMarker = { lat, lng, letter, color, colorName, address };
         document.getElementById("confirmQuestion").textContent = `"${address}"에 등록하시겠습니까?`;
@@ -473,40 +476,46 @@
         document.getElementById("confirmModal").classList.add("open");
         setStatus("확인 대기 중");
       });
-    }
 
-    function createAlphaIcon(letter, hex) {
-      const textColor = (hex === "#FACC15" || hex === "#FFFFFF") ? "#0F172A" : "#FFFFFF";
-      return L.divIcon({
-        className: "",
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
-        html: `<div class="alpha-marker" style="background:${hex};color:${textColor};">${letter}</div>`
-      });
+      renderFilteredMarkers();
     }
 
     function renderFilteredMarkers() {
-      if (!markerLayer) return;
-      markerLayer.clearLayers();
+      if (!map || !window.google?.maps) return;
+      markerObjects.forEach((m) => m.setMap(null));
+      markerObjects = [];
+
       const filtered = allMarkers.filter((m) => selectedDates.has(m.dateKey));
       filtered.forEach((m) => {
         const nick = escapeHtml(m.nickname || "알 수 없음");
         const letter = escapeHtml(m.letter || DEFAULT_LETTER);
         const address = escapeHtml(m.address || "");
         const timestampText = escapeHtml(m.timestampText || "");
-        L.marker([m.lat, m.lng], { icon: createAlphaIcon(m.letter || DEFAULT_LETTER, m.color || "#3B82F6") })
-          .addTo(markerLayer)
-          .bindPopup(
+
+        const marker = new google.maps.Marker({
+          position: { lat: Number(m.lat), lng: Number(m.lng) },
+          map,
+          icon: createPinIcon(m.letter || DEFAULT_LETTER, m.color || "#3B82F6")
+        });
+
+        marker.addListener("click", () => {
+          infoWindow.setContent(
+            `<div style="font-size:13px;line-height:1.5;">` +
             `<b>${letter}</b> · 입력자: <b>${nick}</b><br>` +
             `${address}<br>` +
-            `<span style="color:#64748b;">등록: ${timestampText}</span>`
+            `<span style="color:#64748b;">등록: ${timestampText}</span>` +
+            `</div>`
           );
+          infoWindow.open(map, marker);
+        });
+
+        markerObjects.push(marker);
       });
       setStatus(`선택 날짜 마커 ${filtered.length}건`);
     }
 
     // 누구나 닉네임만 입력하면 입장 가능
-    document.getElementById("enterBtn").addEventListener("click", () => {
+    document.getElementById("enterBtn").addEventListener("click", async () => {
       const nick = document.getElementById("nicknameInput").value.trim();
       const errEl = document.getElementById("entryError");
       if (!nick) {
@@ -518,9 +527,13 @@
       localStorage.setItem("map_nickname", nick);
       document.getElementById("entryScreen").style.display = "none";
       document.getElementById("appScreen").style.display = "flex";
-      initMapOnce();
-      setTimeout(() => map.invalidateSize(), 50);
-      startRealtimeSync();
+      try {
+        await initMapOnce();
+        startRealtimeSync();
+      } catch (e) {
+        setStatus("지도 로드 실패");
+        alert("Google Maps 로드 오류: " + e.message);
+      }
     });
 
     // <h1>지도표시</h1> onclick -> choi.june.7@gmail.com 인증 후 테이블 오픈
@@ -535,7 +548,7 @@
         const email = (user.email || "").toLowerCase();
         if (email !== ALLOWED_EMAIL) {
           await signOut(auth);
-          const msg = "등록된 계정만 데이터 조회가 가능합니다.";
+          const msg = "choi.june.7@gmail.com 계정만 데이터 조회가 가능합니다.";
           if (errEl) errEl.textContent = msg;
           alert(msg);
           return;
@@ -559,7 +572,7 @@
 
     document.getElementById("cancelConfirmBtn").addEventListener("click", () => {
       document.getElementById("confirmModal").classList.remove("open");
-      if (previewMarker) { map.removeLayer(previewMarker); previewMarker = null; }
+      if (previewMarker) { previewMarker.setMap(null); previewMarker = null; }
       pendingMarker = null;
       setStatus("취소됨");
     });
@@ -568,7 +581,7 @@
       if (!pendingMarker) return;
       const item = { ...pendingMarker };
       document.getElementById("confirmModal").classList.remove("open");
-      if (previewMarker) { map.removeLayer(previewMarker); previewMarker = null; }
+      if (previewMarker) { previewMarker.setMap(null); previewMarker = null; }
       pendingMarker = null;
 
       const now = new Date();
@@ -620,7 +633,14 @@
 
     reportDateInput.addEventListener("change", (e) => renderReportTable(e.target.value));
 
-    async function reverseGeocodeVworldOrFallback(lat, lng) {
+    async function reverseGeocodeRoad(lat, lng) {
+      if (geocoder) {
+        try {
+          const res = await geocoder.geocode({ location: { lat, lng } });
+          const formatted = res.results?.[0]?.formatted_address;
+          if (formatted) return formatted;
+        } catch (e) {}
+      }
       try {
         const res = await fetch(
           `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=ko&addressdetails=1&zoom=18`
