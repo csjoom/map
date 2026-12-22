@@ -288,6 +288,12 @@
     .modal-backdrop.open {
       display: flex;
     }
+    #map:fullscreen #confirmModal,
+    #map:-webkit-full-screen #confirmModal {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+    }
     .modal-box {
       width: 100%;
       max-width: 440px;
@@ -406,20 +412,20 @@
         <button id="popupCloser" class="ol-popup-closer" type="button" aria-label="닫기">×</button>
         <div id="popupContent"></div>
       </div>
+      <div id="confirmModal" class="modal-backdrop">
+        <div class="modal-box">
+          <div id="confirmQuestion" class="modal-title"></div>
+          <div style="font-size:13px;color:#475569;background:#f1f5f9;padding:10px 12px;border-radius:8px;">
+            닉네임: <b id="confirmNick"></b> / 색상: <b id="confirmBadge"></b>
+          </div>
+          <div class="modal-actions">
+            <button id="cancelConfirmBtn" class="btn-sm" type="button">취소</button>
+            <button id="okConfirmBtn" class="primary-btn" type="button">등록</button>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
-  <div id="confirmModal" class="modal-backdrop">
-    <div class="modal-box">
-      <div id="confirmQuestion" class="modal-title"></div>
-      <div style="font-size:13px;color:#475569;background:#f1f5f9;padding:10px 12px;border-radius:8px;">
-        닉네임: <b id="confirmNick"></b> / 색상: <b id="confirmBadge"></b>
-      </div>
-      <div class="modal-actions">
-        <button id="cancelConfirmBtn" class="btn-sm" type="button">취소</button>
-        <button id="okConfirmBtn" class="primary-btn" type="button">등록</button>
-      </div>
-    </div>
-  </div>
   <div id="reportModal" class="modal-backdrop">
     <div class="modal-box wide">
       <div class="modal-title">지도표시 전체 현황</div>
