@@ -99,17 +99,6 @@
       box-sizing: border-box;
       z-index: 1000;
     }
-    .topbar-title {
-      margin: 0;
-      font-size: 20px;
-      cursor: pointer;
-      padding: 2px 8px;
-      border-radius: 6px;
-      transition: background 0.15s;
-    }
-    .topbar-title:hover {
-      background: #e2e8f0;
-    }
     #topbar select, #topbar input[type="date"] {
       padding: 5px 8px;
       border: 1px solid #cbd5e1;
@@ -123,14 +112,6 @@
       border-radius: 6px;
       background: #f1f5f9;
       color: #0f172a;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .check-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
@@ -274,14 +255,6 @@
   <!-- 메인 앱 화면 -->
   <section id="appScreen">
     <div id="topbar">
-      <h1 class="topbar-title" onclick="openAdminReport()" title="관리자 데이터 조회">지도표시</h1>
-      <span><b id="currentNickLabel"></b></span>
-
-      <label>
-        <b>문자:</b>
-        <select id="letterSelect"></select>
-      </label>
-
       <label>
         <b>색상:</b>
         <select id="colorSelect">
@@ -298,21 +271,7 @@
       </label>
 
       <label>
-        <b>브이월드:</b>
-        <select id="layerSelect">
-          <option value="Base" selected>기본지도</option>
-          <option value="gray">회색지도</option>
-          <option value="midnight">야간지도</option>
-        </select>
-      </label>
-
-      <label class="check-label">
-        <input id="cadastralToggle" type="checkbox" checked />
-        <span>연속지적도(번지)</span>
-      </label>
-
-      <label>
-        <b>날짜 선택:</b>
+        <b>날짜:</b>
         <input id="filterDateInput" type="date" />
       </label>
       <button id="addDateBtn" class="btn-sm" type="button">날짜 추가</button>
@@ -394,12 +353,7 @@
     const db = getDatabase(app);
     const markersRef = ref(db, "map_markers");
 
-    // A~Z 옵션 채우기
-    const letterSelect = document.getElementById("letterSelect");
-    for (let i = 0; i < 26; i++) {
-      const ch = String.fromCharCode(65 + i);
-      letterSelect.add(new Option(ch, ch));
-    }
+    const DEFAULT_LETTER = "A";
 
     function toKstDateKey(date = new Date()) {
       return new Intl.DateTimeFormat("sv-SE", {
@@ -481,13 +435,8 @@
       if (map) return;
       map = L.map("map").setView([35.1595, 126.8526], 15);
 
-      const baseLayers = {
-        Base: createVworldWmtsLayer("Base"),
-        gray: createVworldWmtsLayer("gray"),
-        midnight: createVworldWmtsLayer("midnight")
-      };
-
-      const cadastralLayer = L.tileLayer.wms(
+      createVworldWmtsLayer("Base").addTo(map);
+      L.tileLayer.wms(
         `https://api.vworld.kr/req/wms?key=${VWORLD_API_KEY}&domain=${VWORLD_DOMAIN}`,
         {
           layers: "lp_pa_cbnd",
@@ -500,31 +449,13 @@
           maxZoom: 19,
           attribution: "&copy; 브이월드 연속지적도"
         }
-      );
-
-      let currentBase = baseLayers.Base.addTo(map);
-      if (document.getElementById("cadastralToggle").checked) {
-        cadastralLayer.addTo(map);
-      }
-
-      document.getElementById("layerSelect").addEventListener("change", (e) => {
-        map.removeLayer(currentBase);
-        currentBase = baseLayers[e.target.value].addTo(map);
-      });
-
-      document.getElementById("cadastralToggle").addEventListener("change", (e) => {
-        if (e.target.checked) {
-          cadastralLayer.addTo(map);
-        } else {
-          map.removeLayer(cadastralLayer);
-        }
-      });
+      ).addTo(map);
 
       markerLayer = L.layerGroup().addTo(map);
 
       map.on("click", async (e) => {
         const { lat, lng } = e.latlng;
-        const letter = letterSelect.value;
+        const letter = DEFAULT_LETTER;
         const colorSelect = document.getElementById("colorSelect");
         const color = colorSelect.value;
         const colorName = colorSelect.options[colorSelect.selectedIndex].dataset.name;
@@ -560,10 +491,10 @@
       const filtered = allMarkers.filter((m) => selectedDates.has(m.dateKey));
       filtered.forEach((m) => {
         const nick = escapeHtml(m.nickname || "알 수 없음");
-        const letter = escapeHtml(m.letter || "A");
+        const letter = escapeHtml(m.letter || DEFAULT_LETTER);
         const address = escapeHtml(m.address || "");
         const timestampText = escapeHtml(m.timestampText || "");
-        L.marker([m.lat, m.lng], { icon: createAlphaIcon(m.letter || "A", m.color || "#3B82F6") })
+        L.marker([m.lat, m.lng], { icon: createAlphaIcon(m.letter || DEFAULT_LETTER, m.color || "#3B82F6") })
           .addTo(markerLayer)
           .bindPopup(
             `<b>${letter}</b> · 입력자: <b>${nick}</b><br>` +
@@ -585,7 +516,6 @@
       errEl.textContent = "";
       currentNickname = nick;
       localStorage.setItem("map_nickname", nick);
-      document.getElementById("currentNickLabel").textContent = `닉네임: ${currentNickname}`;
       document.getElementById("entryScreen").style.display = "none";
       document.getElementById("appScreen").style.display = "flex";
       initMapOnce();
