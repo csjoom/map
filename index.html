@@ -814,7 +814,7 @@
         previewFeature.setStyle(createPinStyle(color));
         previewSource.addFeature(previewFeature);
         pendingMarker = { lat, lng, color, colorName, address };
-        document.getElementById("confirmQuestion").textContent = `${address}₩n등록하시겠습니까?`;
+        document.getElementById("confirmQuestion").textContent = `${address}\n등록하시겠습니까?`;
         syncModalsWithFullscreen();
         document.getElementById("confirmModal").classList.add("open");
         setStatus("확인 대기 중");
