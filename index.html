@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>지도표시</title>
+  <!-- OpenLayers CSS (브이월드 2D 지도 연동용) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@v10.3.1/ol.css">
   <style>
     html, body {
       height: 100%;
@@ -93,13 +95,59 @@
       box-sizing: border-box;
       z-index: 1000;
     }
-    #topbar select, #topbar input[type="date"] {
+    #topbar select, #topbar input[type="date"], #topbar input[type="text"] {
       padding: 5px 8px;
       border: 1px solid #cbd5e1;
       border-radius: 6px;
       font-size: 13px;
       background: #fff;
     }
+    .search-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      position: relative;
+    }
+    #searchInput {
+      width: 190px;
+    }
+    #searchResults {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      width: 280px;
+      max-height: 240px;
+      overflow-y: auto;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.15);
+      z-index: 2000;
+      margin-top: 4px;
+    }
+    .search-item {
+      padding: 8px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      cursor: pointer;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .search-item:last-child {
+      border-bottom: none;
+    }
+    .search-item:hover {
+      background: #eff6ff;
+    }
+    .search-item strong {
+      display: block;
+      font-size: 13px;
+      color: #0f172a;
+    }
+    .search-item span {
+      color: #64748b;
+    }
+
     .btn-sm {
       padding: 6px 10px;
       border: 1px solid #cbd5e1;
@@ -155,6 +203,59 @@
     #map {
       flex: 1;
       width: 100%;
+      position: relative;
+    }
+
+    /* 지도 팝업(InfoWindow 대체) */
+    .ol-popup {
+      position: absolute;
+      background-color: white;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+      padding: 12px 26px 12px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      bottom: 14px;
+      left: -50px;
+      min-width: 200px;
+      max-width: 280px;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .ol-popup:after, .ol-popup:before {
+      top: 100%;
+      border: solid transparent;
+      content: " ";
+      height: 0;
+      width: 0;
+      position: absolute;
+      pointer-events: none;
+    }
+    .ol-popup:after {
+      border-top-color: white;
+      border-width: 8px;
+      left: 50px;
+      margin-left: -8px;
+    }
+    .ol-popup:before {
+      border-top-color: #cbd5e1;
+      border-width: 9px;
+      left: 50px;
+      margin-left: -9px;
+    }
+    .ol-popup-closer {
+      text-decoration: none;
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      font-size: 16px;
+      color: #64748b;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      line-height: 1;
+    }
+    .ol-popup-closer:hover {
+      color: #0f172a;
     }
 
     /* 모달 공통 */
@@ -244,6 +345,13 @@
   <!-- 메인 앱 화면 -->
   <section id="appScreen">
     <div id="topbar">
+      <!-- 지도 검색 기능 추가 -->
+      <div class="search-group">
+        <input id="searchInput" type="text" placeholder="장소 또는 주소 검색" />
+        <button id="searchBtn" class="btn-sm" type="button">검색</button>
+        <div id="searchResults"></div>
+      </div>
+
       <label>
         <b>색상:</b>
         <select id="colorSelect">
@@ -269,7 +377,12 @@
       <span id="status"></span>
     </div>
 
-    <div id="map"></div>
+    <div id="map">
+      <div id="popup" class="ol-popup" style="display:none;">
+        <button id="popupCloser" class="ol-popup-closer" type="button" aria-label="닫기">×</button>
+        <div id="popupContent"></div>
+      </div>
+    </div>
   </section>
 
   <!-- 마커 등록 확인 모달 -->
@@ -312,6 +425,9 @@
     </div>
   </div>
 
+  <!-- OpenLayers JS -->
+  <script src="https://cdn.jsdelivr.net/npm/ol@v10.3.1/dist/ol.js"></script>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
@@ -322,7 +438,8 @@
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
     const ALLOWED_EMAIL = "choi.june.7@gmail.com";
-    const GOOGLE_MAPS_API_KEY = "AIzaSyAM590G0lAsYm_QmXFVI0W5jixWzY8_edk";
+    // ▼ 여기에 브이월드(vworld.kr)에서 발급받은 인증키를 입력하세요.
+    const VWORLD_API_KEY = "5051D3C6-6A86-408F-88F3-59216758A697";
 
     const firebaseConfig = {
       apiKey: "AIzaSyC8xsAxZjQgxOWWKM9RDLmU0ITTOEfKp48",
@@ -363,39 +480,32 @@
     const localMarkers = new Map();
     let currentNickname = "";
     let isAdmin = false;
+
+    // OpenLayers / VWorld 관련 상태
     let map = null;
-    let geocoder = null;
-    let infoWindow = null;
-    let markerObjects = [];
-    let previewMarker = null;
+    let markerSource = null;
+    let previewSource = null;
+    let popupOverlay = null;
     let pendingMarker = null;
     let unsubscribeMarkers = null;
-    let mapsScriptPromise = null;
+
+    const popupEl = document.getElementById("popup");
+    const popupContentEl = document.getElementById("popupContent");
+    const popupCloserEl = document.getElementById("popupCloser");
+
+    popupCloserEl.addEventListener("click", () => {
+      closePopup();
+    });
+
+    function closePopup() {
+      if (popupOverlay) popupOverlay.setPosition(undefined);
+      popupEl.style.display = "none";
+    }
 
     onAuthStateChanged(auth, (user) => {
       isAdmin = Boolean(user && (user.email || "").toLowerCase() === ALLOWED_EMAIL);
       renderFilteredMarkers();
     });
-
-    function loadGoogleMapsOnce() {
-      if (window.google?.maps) return Promise.resolve(window.google.maps);
-      if (mapsScriptPromise) return mapsScriptPromise;
-
-      mapsScriptPromise = new Promise((resolve, reject) => {
-        const script = document.createElement("script");
-        script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}&language=ko&region=KR`;
-        script.async = true;
-        script.defer = true;
-        script.onload = () => {
-          if (window.google?.maps) resolve(window.google.maps);
-          else reject(new Error("Google Maps 객체를 불러오지 못했습니다."));
-        };
-        script.onerror = () => reject(new Error("Google Maps 스크립트 로드에 실패했습니다."));
-        document.head.appendChild(script);
-      });
-
-      return mapsScriptPromise;
-    }
 
     function renderDateChips() {
       const wrap = document.getElementById("dateChips");
@@ -455,35 +565,124 @@
       });
     }
 
-    function createPinIcon(hex) {
+    function createPinStyle(hex) {
       const svg = `
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
           <circle cx="10" cy="10" r="7.5" fill="${hex}" stroke="#0f172a" stroke-width="2"/>
         </svg>
       `.trim();
-      return {
-        url: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg),
-        scaledSize: new google.maps.Size(20, 20),
-        anchor: new google.maps.Point(10, 10)
-      };
+      return new ol.style.Style({
+        image: new ol.style.Icon({
+          src: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg),
+          anchor: [0.5, 0.5],
+          scale: 1
+        })
+      });
+    }
+
+    // JSONP 헬퍼 (브라우저에서 브이월드 API CORS 회피용)
+    function fetchJsonp(url) {
+      return new Promise((resolve, reject) => {
+        const callbackName = "vworld_cb_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
+        const script = document.createElement("script");
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error("요청 시간이 초과되었습니다."));
+        }, 8000);
+
+        function cleanup() {
+          clearTimeout(timer);
+          if (script.parentNode) script.parentNode.removeChild(script);
+          delete window[callbackName];
+        }
+
+        window[callbackName] = (data) => {
+          cleanup();
+          resolve(data);
+        };
+
+        script.onerror = () => {
+          cleanup();
+          reject(new Error("브이월드 API 호출에 실패했습니다."));
+        };
+
+        const sep = url.includes("?") ? "&" : "?";
+        script.src = `${url}${sep}callback=${callbackName}`;
+        document.body.appendChild(script);
+      });
     }
 
     async function initMapOnce() {
       if (map) return;
-      const maps = await loadGoogleMapsOnce();
-      map = new maps.Map(document.getElementById("map"), {
-        center: { lat: 35.127822, lng: 126.926350 },
-        zoom: 16,
-        mapTypeId: maps.MapTypeId.ROADMAP,
-        mapTypeControl: false,
-        streetViewControl: false
-      });
-      geocoder = new maps.Geocoder();
-      infoWindow = new maps.InfoWindow();
 
-      map.addListener("click", async (e) => {
-        const lat = e.latLng.lat();
-        const lng = e.latLng.lng();
+      // 브이월드 2D 일반지도 타일 레이어 (Base)
+      const vworldBaseLayer = new ol.layer.Tile({
+        source: new ol.source.XYZ({
+          url: `https://api.vworld.kr/req/wmts/1.0.0/${encodeURIComponent(VWORLD_API_KEY)}/Base/{z}/{y}/{x}.png`,
+          crossOrigin: "anonymous"
+        })
+      });
+
+      markerSource = new ol.source.Vector();
+      const markerLayer = new ol.layer.Vector({
+        source: markerSource,
+        zIndex: 10
+      });
+
+      previewSource = new ol.source.Vector();
+      const previewLayer = new ol.layer.Vector({
+        source: previewSource,
+        zIndex: 11
+      });
+
+      popupOverlay = new ol.Overlay({
+        element: popupEl,
+        autoPan: { animation: { duration: 200 } }
+      });
+
+      map = new ol.Map({
+        target: "map",
+        layers: [vworldBaseLayer, markerLayer, previewLayer],
+        overlays: [popupOverlay],
+        view: new ol.View({
+          center: ol.proj.fromLonLat([126.926350, 35.127822]),
+          zoom: 16,
+          minZoom: 6,
+          maxZoom: 19
+        })
+      });
+
+      map.on("singleclick", async (evt) => {
+        // 기존 마커 클릭 여부 확인
+        const clickedFeature = map.forEachFeatureAtPixel(evt.pixel, (feature) => {
+          return feature.get("markerData") ? feature : null;
+        });
+
+        if (clickedFeature) {
+          const m = clickedFeature.get("markerData");
+          const nick = escapeHtml(m.nickname || "");
+          const address = escapeHtml(m.address || "");
+          const timestampText = escapeHtml(m.timestampText || "");
+          const isOwner = Boolean(currentNickname) && (m.nickname || "").trim() === currentNickname.trim();
+          const canDelete = isAdmin || isOwner;
+
+          const deleteBtnHtml = canDelete
+            ? `<button type="button" class="btn-danger" onclick="deleteMarker('${escapeHtml(m.id)}')">삭제</button>`
+            : "";
+
+          popupContentEl.innerHTML =
+            `<div>[${nick}]</div>` +
+            `<div>[${address}]</div>` +
+            `<div>[${timestampText}]</div>` +
+            `${deleteBtnHtml}`;
+          popupEl.style.display = "block";
+          popupOverlay.setPosition(clickedFeature.getGeometry().getCoordinates());
+          return;
+        }
+
+        // 빈 공간 클릭 시 마커 등록 흐름
+        closePopup();
+        const [lng, lat] = ol.proj.toLonLat(evt.coordinate);
         const colorSelect = document.getElementById("colorSelect");
         const color = colorSelect.value;
         const colorName = colorSelect.options[colorSelect.selectedIndex].dataset.name;
@@ -491,12 +690,12 @@
         setStatus("주소 조회 중...");
         const address = await reverseGeocodeRoad(lat, lng);
 
-        if (previewMarker) previewMarker.setMap(null);
-        previewMarker = new maps.Marker({
-          position: { lat, lng },
-          map,
-          icon: createPinIcon(color)
+        previewSource.clear();
+        const previewFeature = new ol.Feature({
+          geometry: new ol.geom.Point(evt.coordinate)
         });
+        previewFeature.setStyle(createPinStyle(color));
+        previewSource.addFeature(previewFeature);
 
         pendingMarker = { lat, lng, color, colorName, address };
         document.getElementById("confirmQuestion").textContent = `"${address}"에 등록하시겠습니까?`;
@@ -510,44 +709,112 @@
     }
 
     function renderFilteredMarkers() {
-      if (!map || !window.google?.maps) return;
-      markerObjects.forEach((m) => m.setMap(null));
-      markerObjects = [];
+      if (!map || !markerSource) return;
+      markerSource.clear();
 
       const filtered = allMarkers.filter((m) => selectedDates.has(m.dateKey));
       filtered.forEach((m) => {
-        const nick = escapeHtml(m.nickname || "");
-        const address = escapeHtml(m.address || "");
-        const timestampText = escapeHtml(m.timestampText || "");
-        const isOwner = Boolean(currentNickname) && (m.nickname || "").trim() === currentNickname.trim();
-        const canDelete = isAdmin || isOwner;
-
-        const marker = new google.maps.Marker({
-          position: { lat: Number(m.lat), lng: Number(m.lng) },
-          map,
-          icon: createPinIcon(m.color || "#3B82F6")
+        const coord = ol.proj.fromLonLat([Number(m.lng), Number(m.lat)]);
+        const feature = new ol.Feature({
+          geometry: new ol.geom.Point(coord),
+          markerData: m
         });
-
-        marker.addListener("click", () => {
-          const deleteBtnHtml = canDelete
-            ? `<button type="button" class="btn-danger" onclick="deleteMarker('${escapeHtml(m.id)}')">삭제</button>`
-            : "";
-
-          infoWindow.setContent(
-            `<div style="font-size:13px;line-height:1.55;">` +
-            `<div>[${nick}]</div>` +
-            `<div>[${address}]</div>` +
-            `<div>[${timestampText}]</div>` +
-            `${deleteBtnHtml}` +
-            `</div>`
-          );
-          infoWindow.open(map, marker);
-        });
-
-        markerObjects.push(marker);
+        feature.setStyle(createPinStyle(m.color || "#3B82F6"));
+        markerSource.addFeature(feature);
       });
       setStatus(`선택 날짜 마커 ${filtered.length}건`);
     }
+
+    // 브이월드 Search API (장소/주소 검색)
+    const searchInput = document.getElementById("searchInput");
+    const searchBtn = document.getElementById("searchBtn");
+    const searchResultsEl = document.getElementById("searchResults");
+
+    async function performSearch() {
+      const query = searchInput.value.trim();
+      if (!query) {
+        searchResultsEl.style.display = "none";
+        return;
+      }
+      if (!map) return;
+
+      setStatus("검색 중...");
+      searchResultsEl.innerHTML = `<div class="search-item"><span>검색 중...</span></div>`;
+      searchResultsEl.style.display = "block";
+
+      try {
+        // 1차: 장소(POI) 검색
+        const placeUrl = `https://api.vworld.kr/req/search?service=search&request=search&version=2.0&crs=EPSG:4326&size=10&page=1&query=${encodeURIComponent(query)}&type=place&format=json&errorformat=json&key=${encodeURIComponent(VWORLD_API_KEY)}`;
+        // 2차: 도로명 주소 검색
+        const addrUrl = `https://api.vworld.kr/req/search?service=search&request=search&version=2.0&crs=EPSG:4326&size=10&page=1&query=${encodeURIComponent(query)}&type=address&category=road&format=json&errorformat=json&key=${encodeURIComponent(VWORLD_API_KEY)}`;
+
+        const [placeRes, addrRes] = await Promise.allSettled([
+          fetchJsonp(placeUrl),
+          fetchJsonp(addrUrl)
+        ]);
+
+        const items = [];
+        if (placeRes.status === "fulfilled" && placeRes.value?.response?.status === "OK") {
+          const list = placeRes.value.response.result?.items || [];
+          list.forEach((it) => {
+            items.push({
+              title: it.title || query,
+              sub: it.address?.road || it.address?.parcel || "",
+              lng: Number(it.point?.x),
+              lat: Number(it.point?.y)
+            });
+          });
+        }
+        if (addrRes.status === "fulfilled" && addrRes.value?.response?.status === "OK") {
+          const list = addrRes.value.response.result?.items || [];
+          list.forEach((it) => {
+            items.push({
+              title: it.address?.road || it.title || query,
+              sub: it.address?.parcel || "",
+              lng: Number(it.point?.x),
+              lat: Number(it.point?.y)
+            });
+          });
+        }
+
+        if (!items.length) {
+          searchResultsEl.innerHTML = `<div class="search-item"><span>검색 결과가 없습니다.</span></div>`;
+          setStatus("검색 결과 없음");
+          return;
+        }
+
+        searchResultsEl.innerHTML = "";
+        items.forEach((item) => {
+          const div = document.createElement("div");
+          div.className = "search-item";
+          div.innerHTML = `<strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.sub)}</span>`;
+          div.addEventListener("click", () => {
+            const targetCoord = ol.proj.fromLonLat([item.lng, item.lat]);
+            map.getView().animate({ center: targetCoord, zoom: 17, duration: 400 });
+            searchResultsEl.style.display = "none";
+            setStatus(`이동: ${item.title}`);
+          });
+          searchResultsEl.appendChild(div);
+        });
+        setStatus(`검색 결과 ${items.length}건`);
+      } catch (e) {
+        searchResultsEl.innerHTML = `<div class="search-item"><span>검색 오류: ${escapeHtml(e.message)}</span></div>`;
+        setStatus("검색 실패");
+      }
+    }
+
+    searchBtn.addEventListener("click", performSearch);
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        performSearch();
+      }
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".search-group")) {
+        searchResultsEl.style.display = "none";
+      }
+    });
 
     window.deleteMarker = async function (markerId) {
       const target = allMarkers.find((m) => m.id === markerId);
@@ -565,7 +832,7 @@
         localMarkers.delete(markerId);
         allMarkers = allMarkers.filter((m) => m.id !== markerId);
         renderFilteredMarkers();
-        if (infoWindow) infoWindow.close();
+        closePopup();
         setStatus("삭제 완료");
       } catch (e) {
         setStatus("삭제 실패");
@@ -591,7 +858,7 @@
         startRealtimeSync();
       } catch (e) {
         setStatus("지도 로드 실패");
-        alert("Google Maps 로드 오류: " + e.message);
+        alert("브이월드 지도 로드 오류: " + e.message);
       }
     });
 
@@ -633,7 +900,7 @@
 
     document.getElementById("cancelConfirmBtn").addEventListener("click", () => {
       document.getElementById("confirmModal").classList.remove("open");
-      if (previewMarker) { previewMarker.setMap(null); previewMarker = null; }
+      if (previewSource) previewSource.clear();
       pendingMarker = null;
       setStatus("취소됨");
     });
@@ -675,7 +942,7 @@
         localMarkers.set(pushedRef.key, localEntry);
         allMarkers = mergeWithLocal(allMarkers);
 
-        if (previewMarker) { previewMarker.setMap(null); previewMarker = null; }
+        if (previewSource) previewSource.clear();
         selectedDates.add(dateKey);
         filterDateInput.value = dateKey;
         renderDateChips();
@@ -708,14 +975,20 @@
 
     reportDateInput.addEventListener("change", (e) => renderReportTable(e.target.value));
 
+    // 브이월드 역지오코딩(좌표 -> 주소) + Nominatim 폴백
     async function reverseGeocodeRoad(lat, lng) {
-      if (geocoder) {
-        try {
-          const res = await geocoder.geocode({ location: { lat, lng } });
-          const formatted = res.results?.[0]?.formatted_address;
-          if (formatted) return formatted;
-        } catch (e) {}
-      }
+      try {
+        const url = `https://api.vworld.kr/req/address?service=address&request=getAddress&version=2.0&crs=epsg:4326&point=${lng},${lat}&format=json&type=both&zipcode=false&simple=false&key=${encodeURIComponent(VWORLD_API_KEY)}`;
+        const json = await fetchJsonp(url);
+        if (json?.response?.status === "OK") {
+          const results = json.response.result || [];
+          const roadItem = results.find((r) => r.type === "road");
+          const parcelItem = results.find((r) => r.type === "parcel");
+          const text = roadItem?.text || parcelItem?.text || results[0]?.text;
+          if (text) return text;
+        }
+      } catch (e) {}
+
       try {
         const res = await fetch(
           `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=ko&addressdetails=1&zoom=18`
