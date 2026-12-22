@@ -37,6 +37,14 @@
     .entry-card h1 {
       margin: 0 0 20px;
       font-size: 28px;
+      cursor: pointer;
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 8px;
+      transition: background 0.15s;
+    }
+    .entry-card h1:hover {
+      background: #e2e8f0;
     }
     .entry-form {
       display: flex;
@@ -91,6 +99,17 @@
       box-sizing: border-box;
       z-index: 1000;
     }
+    .topbar-title {
+      margin: 0;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 2px 8px;
+      border-radius: 6px;
+      transition: background 0.15s;
+    }
+    .topbar-title:hover {
+      background: #e2e8f0;
+    }
     #topbar select, #topbar input[type="date"] {
       padding: 5px 8px;
       border: 1px solid #cbd5e1;
@@ -107,11 +126,6 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-    }
-    .btn-report {
-      background: #0f766e;
-      border-color: #0f766e;
-      color: #fff;
     }
     #dateChips {
       display: flex;
@@ -239,12 +253,12 @@
   <!-- 입장 화면 -->
   <section id="entryScreen">
     <div class="entry-card">
-      <h1>지도표시</h1>
+      <h1 onclick="openAdminReport()" title="관리자 데이터 조회">지도표시</h1>
       <div class="entry-form">
         <input id="nicknameInput" type="text" placeholder="닉네임" maxlength="20" />
         <button id="enterBtn" type="button">입장</button>
       </div>
-      <div class="auth-note">허용 계정: choi.june.7@gmail.com</div>
+      <div class="auth-note">데이터 조회(제목 클릭)만 choi.june.7@gmail.com 계정으로 가능합니다.</div>
       <div id="entryError" class="error-msg"></div>
     </div>
   </section>
@@ -252,6 +266,7 @@
   <!-- 메인 앱 화면 -->
   <section id="appScreen">
     <div id="topbar">
+      <h1 class="topbar-title" onclick="openAdminReport()" title="관리자 데이터 조회">지도표시</h1>
       <span><b id="currentNickLabel"></b></span>
 
       <label>
@@ -289,8 +304,6 @@
       <button id="addDateBtn" class="btn-sm" type="button">날짜 추가</button>
       <div id="dateChips"></div>
 
-      <button class="btn-sm btn-report" type="button" onclick="openReportModal()">지도표시</button>
-
       <span id="status"></span>
     </div>
 
@@ -311,10 +324,10 @@
     </div>
   </div>
 
-  <!-- 지도표시(날짜별 테이블) 모달 -->
+  <!-- 지도표시(관리자 전용 날짜별 테이블) 모달 -->
   <div id="reportModal" class="modal-backdrop">
     <div class="modal-box wide">
-      <div class="modal-title">지도표시 내역</div>
+      <div class="modal-title">지도표시 내역 (관리자 전용)</div>
       <div class="report-controls">
         <label><b>조회 날짜:</b> <input id="reportDateInput" type="date" /></label>
         <span id="reportCount" style="font-size:13px;color:#475569;"></span>
@@ -341,7 +354,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+      getAuth, GoogleAuthProvider, signInWithPopup, signOut
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp
@@ -349,15 +362,14 @@
 
     const ALLOWED_EMAIL = "choi.june.7@gmail.com";
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyC8xsAxZjQgxOWWKM9RDLmU0ITTOEfKp48",
-    authDomain: "test-3af32.firebaseapp.com",
-    databaseURL: "https://test-3af32-default-rtdb.asia-southeast1.firebasedatabase.app",
-    projectId: "test-3af32",
-    storageBucket: "test-3af32.firebasestorage.app",
-    messagingSenderId: "111992303281",
-    appId: "1:111992303281:web:212fdcc26203dcb403fc90"
-  };
+    const firebaseConfig = {
+      apiKey: "YOUR_FIREBASE_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -372,13 +384,11 @@
       letterSelect.add(new Option(ch, ch));
     }
 
-    // 오늘 날짜 기본값 (KST 기준)
     function toKstDateKey(date = new Date()) {
-      const parts = new Intl.DateTimeFormat("sv-SE", {
+      return new Intl.DateTimeFormat("sv-SE", {
         timeZone: "Asia/Seoul",
         year: "numeric", month: "2-digit", day: "2-digit"
       }).format(date);
-      return parts; // YYYY-MM-DD
     }
 
     const todayKey = toKstDateKey();
@@ -420,6 +430,24 @@
       renderDateChips();
       renderFilteredMarkers();
     });
+
+    function startRealtimeSync() {
+      if (unsubscribeMarkers) return;
+      const q = query(markersCol, orderBy("createdAt", "asc"));
+      unsubscribeMarkers = onSnapshot(q, (snap) => {
+        allMarkers = snap.docs.map((doc) => {
+          const d = doc.data();
+          const dt = d.createdAt?.toDate ? d.createdAt.toDate() : null;
+          const dateKey = d.dateKey || (dt ? toKstDateKey(dt) : todayKey);
+          const timestampText = d.timestampText || (dt ? dt.toLocaleString("ko-KR") : "");
+          return { id: doc.id, ...d, dateKey, timestampText };
+        });
+        renderFilteredMarkers();
+        if (document.getElementById("reportModal").classList.contains("open")) {
+          renderReportTable(reportDateInput.value);
+        }
+      });
+    }
 
     function initMapOnce() {
       if (map) return;
@@ -471,7 +499,6 @@
     function renderFilteredMarkers() {
       if (!markerLayer) return;
       markerLayer.clearLayers();
-
       const filtered = allMarkers.filter((m) => selectedDates.has(m.dateKey));
       filtered.forEach((m) => {
         L.marker([m.lat, m.lng], { icon: createAlphaIcon(m.letter || "A", m.color || "#3B82F6") })
@@ -481,8 +508,8 @@
       setStatus(`선택 날짜 마커 ${filtered.length}건`);
     }
 
-    // 입장 버튼 -> Google 로그인 및 이메일 검증
-    document.getElementById("enterBtn").addEventListener("click", async () => {
+    // 누구나 닉네임만 입력하면 입장 가능
+    document.getElementById("enterBtn").addEventListener("click", () => {
       const nick = document.getElementById("nicknameInput").value.trim();
       const errEl = document.getElementById("entryError");
       if (!nick) {
@@ -492,55 +519,47 @@
       errEl.textContent = "";
       currentNickname = nick;
       localStorage.setItem("map_nickname", nick);
+      document.getElementById("currentNickLabel").textContent = `닉네임: ${currentNickname}`;
+      document.getElementById("entryScreen").style.display = "none";
+      document.getElementById("appScreen").style.display = "flex";
+      initMapOnce();
+      setTimeout(() => map.invalidateSize(), 50);
+      startRealtimeSync();
+    });
 
+    // <h1>지도표시</h1> onclick -> choi.june.7@gmail.com 인증 후 테이블 오픈
+    window.openAdminReport = async function () {
+      const errEl = document.getElementById("entryError");
       try {
-        const cred = await signInWithPopup(auth, provider);
-        const email = (cred.user.email || "").toLowerCase();
+        let user = auth.currentUser;
+        if (!user || (user.email || "").toLowerCase() !== ALLOWED_EMAIL) {
+          const cred = await signInWithPopup(auth, provider);
+          user = cred.user;
+        }
+        const email = (user.email || "").toLowerCase();
         if (email !== ALLOWED_EMAIL) {
           await signOut(auth);
-          errEl.textContent = "choi.june.7@gmail.com 계정만 사용할 수 있습니다.";
+          const msg = "choi.june.7@gmail.com 계정만 데이터 조회가 가능합니다.";
+          if (errEl) errEl.textContent = msg;
+          alert(msg);
+          return;
         }
+        if (errEl) errEl.textContent = "";
+        startRealtimeSync();
+        const targetDate = reportDateInput.value || filterDateInput.value || todayKey;
+        reportDateInput.value = targetDate;
+        renderReportTable(targetDate);
+        document.getElementById("reportModal").classList.add("open");
       } catch (e) {
-        errEl.textContent = "로그인 오류: " + e.message;
+        const msg = "로그인 오류: " + e.message;
+        if (errEl) errEl.textContent = msg;
+        alert(msg);
       }
-    });
+    };
 
-    onAuthStateChanged(auth, (user) => {
-      const entryScreen = document.getElementById("entryScreen");
-      const appScreen = document.getElementById("appScreen");
-
-      if (user && (user.email || "").toLowerCase() === ALLOWED_EMAIL) {
-        currentNickname = currentNickname || localStorage.getItem("map_nickname") || "사용자";
-        document.getElementById("currentNickLabel").textContent = `닉네임: ${currentNickname}`;
-        entryScreen.style.display = "none";
-        appScreen.style.display = "flex";
-        initMapOnce();
-        setTimeout(() => map.invalidateSize(), 50);
-
-        if (unsubscribeMarkers) unsubscribeMarkers();
-        const q = query(markersCol, orderBy("createdAt", "asc"));
-        unsubscribeMarkers = onSnapshot(q, (snap) => {
-          allMarkers = snap.docs.map((doc) => {
-            const d = doc.data();
-            const dt = d.createdAt?.toDate ? d.createdAt.toDate() : null;
-            const dateKey = d.dateKey || (dt ? toKstDateKey(dt) : todayKey);
-            const timestampText = d.timestampText || (dt ? dt.toLocaleString("ko-KR") : "");
-            return { id: doc.id, ...d, dateKey, timestampText };
-          });
-          renderFilteredMarkers();
-          if (document.getElementById("reportModal").classList.contains("open")) {
-            renderReportTable(reportDateInput.value);
-          }
-        });
-      } else {
-        if (unsubscribeMarkers) {
-          unsubscribeMarkers();
-          unsubscribeMarkers = null;
-        }
-        appScreen.style.display = "none";
-        entryScreen.style.display = "flex";
-      }
-    });
+    window.closeReportModal = function () {
+      document.getElementById("reportModal").classList.remove("open");
+    };
 
     document.getElementById("cancelConfirmBtn").addEventListener("click", () => {
       document.getElementById("confirmModal").classList.remove("open");
@@ -568,7 +587,6 @@
       setStatus("저장 중...");
       await addDoc(markersCol, {
         nickname: currentNickname,
-        ownerEmail: ALLOWED_EMAIL,
         letter: item.letter,
         color: item.color,
         address: item.address,
@@ -605,18 +623,6 @@
     }
 
     reportDateInput.addEventListener("change", (e) => renderReportTable(e.target.value));
-
-    // onclick 속성에서 호출할 수 있도록 전역 등록
-    window.openReportModal = function () {
-      const targetDate = reportDateInput.value || filterDateInput.value || todayKey;
-      reportDateInput.value = targetDate;
-      renderReportTable(targetDate);
-      document.getElementById("reportModal").classList.add("open");
-    };
-
-    window.closeReportModal = function () {
-      document.getElementById("reportModal").classList.remove("open");
-    };
 
     async function reverseGeocodeRoad(lat, lng) {
       try {
