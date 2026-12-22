@@ -1,713 +1,654 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>習與性成</title>
-<style>
-input[type=radio]{-webkit-appearance:none;appearance:none;width:80px;height:35px;border:1px solid #ccc;border-radius:4px;text-align:center;line-height:35px;background:#fff;cursor:pointer}
-input[type=radio]:checked{background:#007aff;color:#fff;border-color:#007aff}
-input[type=radio]::before{content:attr(value);font-size:14px}
-*{box-sizing:border-box;user-select:none;-webkit-user-select:none}
-body{font-family:sans-serif;padding:20px;background:#f9f9f9;display:flex;justify-content:flex-start;align-items:center;min-height:90vh;margin:0;flex-direction:column}
-.page{display:none;width:100%;max-width:700px;background:#fff;padding:20px;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,.1);text-align:center}
-.active{display:block}
-#page1{max-width:500px}
-#page1 h1{margin:0 0 25px;padding:0;-webkit-tap-highlight-color:transparent;cursor:pointer}
-.form-group{margin-bottom:15px;display:flex;flex-direction:column;align-items:center}
-label{display:block;margin-bottom:5px;font-weight:bold}
-input[type=text]{width:100%;max-width:280px;padding:8px;border:none;border-bottom:1px solid #ccc;border-radius:0;text-align:center;text-align-last:center;-webkit-appearance:none;font-size:30px}
-select{width:100%;max-width:280px;padding:4px;border:none;text-align:center;text-align-last:center;-webkit-appearance:none;font-size:30px}
-button{width:100%;max-width:280px;padding:10px;background:#007bff;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:16px}
-button:hover{background:#0056b3}
-.tab-wrapper{margin:15px 0;display:flex;justify-content:center;gap:15px}
-.tab-content{display:none;margin-top:15px}
-.tab-content.show{display:block}
-.custom-checkbox{display:none}
-.custom-label{display:inline-block;padding:8px 12px;margin:5px;border:1px solid #4285F4;border-radius:4px;cursor:pointer;font-size:20px;transition:.2s}
-.custom-checkbox:checked+.custom-label{background:#FFFFE0}
-.bottom-line-input{width:100%;max-width:280px;padding:8px 0;border:none;border-bottom:2px solid #ccc;outline:none;font-size:16px;text-align:center}
-.bottom-line-input:focus{border-bottom-color:#4285F4}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>지도표시</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: "Malgun Gothic", sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+    }
 
-/* 레벨 / 경험치 카드 */
-.level-card{width:100%;max-width:420px;margin:0 auto 20px;padding:14px 16px;background:#f8f9fa;border:1px solid #e0e0e0;border-radius:10px;text-align:center}
-.level-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:bold;font-size:18px}
-.level-badge{padding:2px 10px;border-radius:999px;color:#fff;font-size:15px;font-weight:bold}
-.level-tier-text{font-size:13px;color:#666}
-.exp-bar-bg{width:100%;height:18px;background:#e9ecef;border-radius:999px;overflow:hidden;border:1px solid #d0d7de}
-.exp-bar-fill{height:100%;width:0%;border-radius:999px;transition:width .35s ease,background-color .35s ease}
-.exp-text{margin-top:6px;font-size:14px;font-weight:bold;color:#333}
+    /* 입장 화면 */
+    #entryScreen {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .entry-card {
+      width: 100%;
+      max-width: 380px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 28px 24px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+      text-align: center;
+    }
+    .entry-card h1 {
+      margin: 0 0 20px;
+      font-size: 28px;
+    }
+    .entry-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .entry-form input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid #94a3b8;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    .entry-form button, .primary-btn {
+      padding: 10px 16px;
+      border: 1px solid #2563eb;
+      background: #2563eb;
+      color: #fff;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .auth-note {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 8px;
+    }
+    .error-msg {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #dc2626;
+      font-weight: 600;
+      min-height: 18px;
+    }
 
-#scorePage{width:100%;max-width:800px}
-.score-table-wrapper{width:100%;overflow:visible}
-.score-table{width:100%;border-collapse:collapse;margin-top:15px;table-layout:fixed}
-.score-table th,.score-table td{border:1px solid #ccc;padding:8px 2px;text-align:center;font-size:3.2vw;word-break:break-all}
-@media (min-width:480px){.score-table th,.score-table td{font-size:14px;padding:10px}}
-.score-table th{background:#f1f1f1;font-weight:bold}
-.total-row{font-weight:bold;background:#fffde7}
-.score-number{font-weight:bold}
-#scoreLoading{margin:20px 0;color:#666}
-#scoreError{color:red;margin:20px 0}
+    /* 앱 화면 */
+    #appScreen {
+      display: none;
+      height: 100%;
+      flex-direction: column;
+    }
+    #topbar {
+      min-height: 56px;
+      padding: 8px 14px;
+      background: #ffffff;
+      border-bottom: 1px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      box-sizing: border-box;
+      z-index: 1000;
+    }
+    #topbar select, #topbar input[type="date"] {
+      padding: 5px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+      background: #fff;
+    }
+    .btn-sm {
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-report {
+      background: #0f766e;
+      border-color: #0f766e;
+      color: #fff;
+    }
+    #dateChips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .date-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .date-chip button {
+      border: none;
+      background: transparent;
+      color: #0369a1;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 2px;
+    }
+    #status {
+      margin-left: auto;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f766e;
+    }
+    #map {
+      flex: 1;
+      width: 100%;
+    }
 
-.view-container{width:100%;max-width:800px;display:none;margin:0 auto;text-align:left}
-.view-container.active{display:block}
-.admin-area{width:100%;padding:20px;background:#f4f7f6;border-radius:8px;border:2px solid #28a745;box-shadow:0 4px 6px rgba(0,0,0,.1)}
-.admin-area h2{margin-top:0;border-bottom:2px solid #28a745;padding-bottom:10px;font-size:18px}
-.admin-header-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;flex-wrap:wrap;gap:10px}
-.admin-tabs{display:flex;gap:10px;margin-bottom:0}
-.admin-tabs button{background:#e9ecef;color:#333;border:1px solid #ccc;max-width:120px}
-.admin-tabs button.active{background:#28a745;color:#fff;border-color:#28a745}
-.matrix-config{display:flex;align-items:center;gap:6px;background:#fff;padding:6px 10px;border:1px solid #ccc;border-radius:6px}
-.matrix-config input{width:45px;padding:4px;text-align:center;font-size:14px;border:1px solid #ccc;border-radius:4px;outline:none}
-.matrix-config span{font-size:13px;font-weight:bold;color:#333}
-.admin-grid{display:grid;gap:10px;margin-bottom:20px}
-.admin-slot-btn{background:#fff;border:2px dashed #aaa;border-radius:8px;padding:15px 5px;font-size:24px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#555;min-height:80px}
-.admin-slot-btn.exist{border-style:solid;border-color:#28a745;background:#eafaf1}
-.admin-slot-btn span{font-size:12px;margin-top:5px;font-weight:bold;color:#333}
-.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:999;justify-content:center;align-items:center}
-.modal-content{background:#fff;padding:20px;border-radius:8px;width:90%;max-width:400px;text-align:left}
-.modal-content h3{margin-top:0;border-bottom:1px solid #ccc;padding-bottom:10px}
-.modal-field{margin-bottom:12px}
-.modal-field label{font-size:13px;color:#555;display:block;margin-bottom:5px;font-weight:bold}
-.modal-field input,.modal-field select{width:100%;max-width:100%;padding:8px;font-size:16px;box-sizing:border-box;border:1px solid #ccc;border-radius:4px;outline:none}
-.modal-actions{display:flex;gap:10px;margin-top:20px}
-.modal-actions button{max-width:100%}
-.btn-cancel{background:#dc3545}
-.btn-cancel:hover{background:#c82333}
-.btn-save{background:#28a745}
-.btn-save:hover{background:#218838}
-.toast-container{position:fixed;top:70%;left:50%;transform:translate(-50%,-50%);z-index:10000;width:calc(100% - 40px);max-width:200px;pointer-events:none}
-.custom-toast{display:flex;align-items:center;justify-content:center;padding:14px 18px;margin-bottom:5px;background:rgba(0,0,0,.9);color:#fff;border-radius:10px;box-shadow:0 4px 15px rgba(0,0,0,.2);font-size:15px;font-weight:bold;text-align:center;opacity:0;transform:translateY(-20px);transition:opacity .25s ease,transform .25s ease}
-.custom-toast.show{opacity:1;transform:translateY(0)}
-.custom-toast.success{background:rgba(40,167,69,.9)}
-.custom-toast.error{background:rgba(220,53,69,.9)}
-.custom-toast.warning{background:rgba(240,173,78,.9)}
-.custom-toast.info{background:rgba(0,123,255,.9)}
-.btn-secondary{background:#6c757d;margin-top:10px}
-.btn-secondary:hover{background:#5a6268}
-</style>
+    /* ○ 안 A~Z 마커 */
+    .alpha-marker {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      user-select: none;
+    }
+
+    /* 모달 공통 */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+    }
+    .modal-box.wide {
+      max-width: 760px;
+      max-height: 82vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    /* 지도표시 테이블 */
+    .report-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 9px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+    th {
+      background: #f1f5f9;
+      position: sticky;
+      top: 0;
+    }
+  </style>
 </head>
 <body>
-<div id="toastContainer" class="toast-container"></div>
 
-<!-- 로그인 페이지 -->
-<div id="page1" class="page active">
-  <h1 onclick="openScorePage()">일취월장</h1>
-  <div class="form-group">
-    <input type="text" id="nickname" placeholder="🔒">
-  </div>
-  <button type="button" onclick="validateAndNext()">접속</button>
-</div>
-
-<!-- 입력 페이지 -->
-<div id="page2" class="page">
-  <h1 id="displayNickname" style="display:none;"></h1>
-  <!-- 레벨/경험치 영역 -->
-  <div id="page2LevelBox" class="level-card"></div>
-
-  <div class="tab-wrapper">
-    <input type="radio" id="tabBasic" name="modeTab" value="basic" checked onchange="switchTab('basic')">
-    <input type="radio" id="tabConnect" name="modeTab" value="connect" onchange="switchTab('connect')">
-  </div>
-  <form id="page2Form">
-    <!-- 기본 탭 -->
-    <div id="contentBasic" class="tab-content show">
-      <div id="dynamicBasicContainer"></div>
-    </div>
-    <!-- 연결 탭 -->
-    <div id="contentConnect" class="tab-content">
-      <div class="form-group">
-        <input type="text" id="connectInput" class="bottom-line-input" placeholder="👥">
+  <!-- 입장 화면 -->
+  <section id="entryScreen">
+    <div class="entry-card">
+      <h1>지도표시</h1>
+      <div class="entry-form">
+        <input id="nicknameInput" type="text" placeholder="닉네임" maxlength="20" />
+        <button id="enterBtn" type="button">입장</button>
       </div>
-      <div id="dynamicConnectContainer"></div>
+      <div class="auth-note">허용 계정: choi.june.7@gmail.com</div>
+      <div id="entryError" class="error-msg"></div>
     </div>
-    <!-- 제출 버튼 -->
-    <div class="form-group" style="margin-top:20px">
-      <button type="button" onclick="submitData()">제출</button>
-      <button type="button" class="btn-secondary" onclick="openScorePage()">내 점수 보기</button>
-    </div>
-    <div id="connectListControls" style="display:none; font-size:15px; margin-top:5px; color:#666;">
-      <span id="connectListToggle" onclick="toggleConnectList()" style="cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;">펼치기</span>
-      <div id="connectNameList" style="display:none; margin-top:8px; font-size:18px; color:#4285F4;"></div>
-    </div>
-  </form>
-</div>
+  </section>
 
-<!-- 관리자 설정 화면 -->
-<div id="adminView" class="view-container">
-  <div class="admin-area">
-    <h2>🛠️ 슬롯 그리드 설정</h2>
-    <div class="admin-header-row">
-      <div class="admin-tabs">
-        <button id="adminTabBasic" class="active" onclick="switchAdminTab('basic')">기본 탭</button>
-        <button id="adminTabConnect" onclick="switchAdminTab('connect')">연결 탭</button>
+  <!-- 메인 앱 화면 -->
+  <section id="appScreen">
+    <div id="topbar">
+      <span><b id="currentNickLabel"></b></span>
+
+      <label>
+        <b>문자:</b>
+        <select id="letterSelect"></select>
+      </label>
+
+      <label>
+        <b>색상:</b>
+        <select id="colorSelect">
+          <option value="#EF4444" data-name="빨강">빨강</option>
+          <option value="#F97316" data-name="주황">주황</option>
+          <option value="#FACC15" data-name="노랑">노랑</option>
+          <option value="#22C55E" data-name="초록">초록</option>
+          <option value="#3B82F6" data-name="파랑" selected>파랑</option>
+          <option value="#1E3A8A" data-name="남색">남색</option>
+          <option value="#8B5CF6" data-name="보라색">보라색</option>
+          <option value="#FFFFFF" data-name="흰색">흰색</option>
+          <option value="#111827" data-name="검정색">검정색</option>
+        </select>
+      </label>
+
+      <label>
+        <b>지도:</b>
+        <select id="layerSelect">
+          <option value="satellite" selected>위성사진</option>
+          <option value="normal">일반지도</option>
+        </select>
+      </label>
+
+      <label>
+        <b>날짜 선택:</b>
+        <input id="filterDateInput" type="date" />
+      </label>
+      <button id="addDateBtn" class="btn-sm" type="button">날짜 추가</button>
+      <div id="dateChips"></div>
+
+      <button class="btn-sm btn-report" type="button" onclick="openReportModal()">지도표시</button>
+
+      <span id="status"></span>
+    </div>
+
+    <div id="map"></div>
+  </section>
+
+  <!-- 마커 등록 확인 모달 -->
+  <div id="confirmModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div id="confirmQuestion" class="modal-title"></div>
+      <div style="font-size:13px;color:#475569;background:#f1f5f9;padding:10px 12px;border-radius:8px;">
+        닉네임: <b id="confirmNick"></b> / 마커: <b id="confirmBadge"></b>
       </div>
-      <div class="matrix-config">
-        <input type="number" id="gridRowsInput" min="1" max="10" value="1" onchange="updateGridSize()">
-        <span>행</span><span>×</span>
-        <input type="number" id="gridColsInput" min="1" max="10" value="1" onchange="updateGridSize()">
-        <span>열</span>
+      <div class="modal-actions">
+        <button id="cancelConfirmBtn" class="btn-sm" type="button">취소</button>
+        <button id="okConfirmBtn" class="primary-btn" type="button">등록</button>
       </div>
     </div>
-    <div id="adminGrid" class="admin-grid"></div>
   </div>
-</div>
 
-<!-- 슬롯 모달 -->
-<div id="slotModal" class="modal-overlay">
-  <div class="modal-content">
-    <h3>슬롯 설정</h3>
-    <input type="hidden" id="slotKeyInput">
-    <input type="hidden" id="slotTab">
-    <div class="modal-field">
-      <label>이모지 (예: ⭐)</label>
-      <input type="text" id="slotEmoji">
-    </div>
-    <div class="modal-field">
-      <label>항목명</label>
-      <input type="text" id="slotTitle" placeholder="생략 가능">
-    </div>
-    <div class="modal-field">
-      <label>기본 점수 (EXP)</label>
-      <input type="number" id="slotScore" step="0.5">
-    </div>
-    <div class="modal-actions">
-      <button class="btn-cancel" onclick="closeModal('slotModal')">취소</button>
-      <button class="btn-save" onclick="saveSlotConfig()">저장</button>
-    </div>
-  </div>
-</div>
-
-<!-- 개인 점수 페이지 -->
-<div id="scorePage" class="page">
-  <h1 id="scoreTitle"></h1>
-  <div id="scoreLevelBox" class="level-card" style="display:none;"></div>
-  <div id="scoreLoading">⌛</div>
-  <div id="scoreError" style="display:none"></div>
-
-  <div id="itemScoreWrapper" style="display:none">
-    <div class="score-table-wrapper">
-      <table class="score-table">
-        <thead>
-          <tr>
-            <th>항목</th><th>횟수</th><th>점수</th>
-          </tr>
-        </thead>
-        <tbody id="itemScoreBody"></tbody>
-        <tfoot>
-          <tr class="total-row">
-            <td colspan="2">합계</td>
-            <td id="itemScoreTotal">0</td>
-          </tr>
-        </tfoot>
-      </table>
+  <!-- 지도표시(날짜별 테이블) 모달 -->
+  <div id="reportModal" class="modal-backdrop">
+    <div class="modal-box wide">
+      <div class="modal-title">지도표시 내역</div>
+      <div class="report-controls">
+        <label><b>조회 날짜:</b> <input id="reportDateInput" type="date" /></label>
+        <span id="reportCount" style="font-size:13px;color:#475569;"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>등록한 시점</th>
+              <th>닉네임</th>
+              <th>주소</th>
+            </tr>
+          </thead>
+          <tbody id="reportTableBody"></tbody>
+        </table>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-sm" type="button" onclick="closeReportModal()">닫기</button>
+      </div>
     </div>
   </div>
 
-  <div id="connectScoreWrapper" style="display:none">
-    <div class="score-table-wrapper">
-      <table class="score-table">
-        <thead>
-          <tr id="connectScoreHeaderTr">
-            <th>👥</th>
-          </tr>
-        </thead>
-        <tbody id="connectScoreBody"></tbody>
-      </table>
-    </div>
-  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  <div class="form-group" style="margin-top:20px;">
-    <button type="button" class="btn-secondary" onclick="backToInputPage()">돌아가기</button>
-  </div>
-</div>
+    const ALLOWED_EMAIL = "choi.june.7@gmail.com";
 
-<script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getDatabase,ref,get,set,runTransaction} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-
-const firebaseConfig={apiKey:"AIzaSyAYUq6BCa39HI8tWYLKiYNvlS6b2izHFF0",authDomain:"lightreport-30061.firebaseapp.com",databaseURL:"https://lightreport-30061-default-rtdb.firebaseio.com",projectId:"lightreport-30061",storageBucket:"lightreport-30061.firebasestorage.app",messagingSenderId:"959832453860",appId:"1:959832453860:web:95979455a6a14d3ec7b2f1"};
-const app=initializeApp(firebaseConfig),db=getDatabase(app),auth=getAuth(app),googleProvider=new GoogleAuthProvider();
-const ADMIN_EMAIL="choi.june.7@gmail.com";
-
-let currentUser=null,currentNickname="",currentAdminTab="basic";
-let appConfig={items:{},layout:{}};
-
-// 무지개 7단계 색상 (빨강 -> 주황 -> 노랑 -> 초록 -> 파랑 -> 남색 -> 보라)
-const RAINBOW_TIERS=[
-  {name:"빨강",color:"#e53935",textColor:"#fff"},
-  {name:"주황",color:"#fb8c00",textColor:"#fff"},
-  {name:"노랑",color:"#fbc02d",textColor:"#333"},
-  {name:"초록",color:"#43a047",textColor:"#fff"},
-  {name:"파랑",color:"#1e88e5",textColor:"#fff"},
-  {name:"남색",color:"#3949ab",textColor:"#fff"},
-  {name:"보라",color:"#8e24aa",textColor:"#fff"}
-];
-const MAX_LEVEL=30;
-const BASE_EXP=50;
-const EXP_STEP=30;
-
-// 1레벨부터 30레벨까지 필요한 총 경험치 계산 (50 + 80 + 110 + ... + 920 = 14,550)
-function getExpForLevel(lv){
-  return BASE_EXP+(lv-1)*EXP_STEP;
-}
-function getTotalExpPerTier(){
-  let sum=0;
-  for(let i=1;i<=MAX_LEVEL;i++) sum+=getExpForLevel(i);
-  return sum;
-}
-const TIER_TOTAL_EXP=getTotalExpPerTier();
-
-function calculateLevelInfo(totalScore){
-  let remain=Math.max(0,Math.floor(totalScore));
-  let tierIndex=Math.floor(remain/TIER_TOTAL_EXP);
-  if(tierIndex>=RAINBOW_TIERS.length){
-    tierIndex=RAINBOW_TIERS.length-1;
-    const maxNeed=getExpForLevel(MAX_LEVEL);
-    return {
-      tierIndex,
-      tier:RAINBOW_TIERS[tierIndex],
-      level:MAX_LEVEL,
-      currentExp:maxNeed,
-      needExp:maxNeed,
-      percent:100,
-      isMaxed:true
-    };
-  }
-  remain=remain%TIER_TOTAL_EXP;
-  let lv=1;
-  while(lv<MAX_LEVEL){
-    const need=getExpForLevel(lv);
-    if(remain>=need){
-      remain-=need;
-      lv++;
-    }else{
-      break;
-    }
-  }
-  const needExp=getExpForLevel(lv);
-  const percent=Math.min(100,Math.round((remain/needExp)*100));
-  return {
-    tierIndex,
-    tier:RAINBOW_TIERS[tierIndex],
-    level:lv,
-    currentExp:remain,
-    needExp,
-    percent,
-    isMaxed:false
+  const firebaseConfig = {
+    apiKey: "AIzaSyC8xsAxZjQgxOWWKM9RDLmU0ITTOEfKp48",
+    authDomain: "test-3af32.firebaseapp.com",
+    databaseURL: "https://test-3af32-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "test-3af32",
+    storageBucket: "test-3af32.firebasestorage.app",
+    messagingSenderId: "111992303281",
+    appId: "1:111992303281:web:212fdcc26203dcb403fc90"
   };
-}
 
-function renderLevelBox(elementId,totalScore){
-  const el=document.getElementById(elementId);
-  if(!el)return;
-  const info=calculateLevelInfo(totalScore);
-  el.innerHTML=`
-    <div class="level-header">
-      <span class="level-badge" style="background:${info.tier.color};color:${info.tier.textColor};">Lv.${info.level}${info.isMaxed?" MAX":""}</span>
-      <span class="level-tier-text">${info.tier.name} 단계 (${info.tierIndex+1}/${RAINBOW_TIERS.length})</span>
-    </div>
-    <div class="exp-bar-bg">
-      <div class="exp-bar-fill" style="width:${info.percent}%;background:${info.tier.color};"></div>
-    </div>
-    <div class="exp-text">exp ${info.currentExp.toLocaleString()}/${info.needExp.toLocaleString()}</div>
-  `;
-  el.style.display="block";
-}
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    const db = getFirestore(app);
+    const markersCol = collection(db, "map_markers");
 
-onAuthStateChanged(auth,user=>{currentUser=user||null;});
-
-window.googleAdminLogin=async()=>{
-  try{
-    const result=await signInWithPopup(auth,googleProvider),user=result.user;
-    if(!user||user.email!==ADMIN_EMAIL){await signOut(auth);showToast("관리자 계정이 아닙니다.");return false;}
-    currentUser=user;showToast("관리자 로그인 성공");return true;
-  }catch(error){
-    showToast(`Google 로그인 실패: ${error.code||error.message}`);
-    return false;
-  }
-};
-
-function isAdminAuthenticated(){return !!(currentUser?.email&&currentUser.email.toLowerCase()===ADMIN_EMAIL.toLowerCase());}
-async function requireAdminAuthentication(){
-  if(isAdminAuthenticated())return true;
-  if(currentUser){showToast("관리자 계정으로 로그인해주세요.");return false;}
-  return (await window.googleAdminLogin())&&isAdminAuthenticated();
-}
-
-window.onload=async()=>{
-  try{await loadConfigFromFirebase();}catch(e){showToast(e.message);}
-};
-
-async function loadConfigFromFirebase(){
-  const s=await get(ref(db,"config"));
-  if(!s.exists())throw new Error("데이터가 없습니다.");
-  const v=s.val();
-  if(!v.items||!v.layout)throw new Error("config/items, layout 데이터가 없습니다.");
-  appConfig={items:v.items,layout:v.layout};
-}
-
-async function checkValidNickname(n){const s=await get(ref(db,`validNicknames/${n}`));return s.exists()&&s.val()===true;}
-async function checkAdminNickname(n){const s=await get(ref(db,`adminNicknames/${n}`));return s.exists()&&s.val()===true;}
-
-function escapeHtml(v){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}
-function sanitizeKey(name){return name.replace(/\./g,"．").replace(/#/g,"＃").replace(/\$/g,"＄").replace(/\[/g,"［").replace(/\]/g,"］").replace(/\//g,"／");}
-
-// 본인 닉네임 데이터만 읽어와서 합산 점수 계산 (랭킹/전체 조회 제거)
-async function fetchMyRecordData(nickname){
-  const s=await get(ref(db,`userRecords/${nickname}`));
-  return s.exists()?s.val()||{}:{};
-}
-
-function calculateMyTotals(userData){
-  const counts={};
-  Object.keys(appConfig.items).forEach(k=>counts[k]=0);
-
-  if(userData?.basic){
-    Object.values(appConfig.items).filter(i=>i.tab==="basic").forEach(i=>{
-      const v=Number(userData.basic[i.key]||0);
-      counts[i.key]+=v;
-    });
-  }
-
-  const connectTotals={};
-  const connectItems=Object.values(appConfig.items).filter(i=>i.tab==="connect");
-  if(userData?.connect){
-    Object.entries(userData.connect).forEach(([k,entry])=>{
-      const name=entry?.connectName||k;
-      if(!connectTotals[name]){
-        connectTotals[name]={};
-        connectItems.forEach(i=>connectTotals[name][i.key]=0);
-      }
-      connectItems.forEach(i=>{
-        const v=Number(entry?.[i.key]||0);
-        connectTotals[name][i.key]+=v;
-        counts[i.key]+=v;
-      });
-    });
-  }
-
-  let totalScore=0;
-  Object.values(appConfig.items).forEach(i=>{
-    totalScore+=(counts[i.key]||0)*Number(i.score||0);
-  });
-
-  return {counts,connectTotals,totalScore};
-}
-
-async function refreshPage2Level(){
-  if(!currentNickname)return;
-  const userData=await fetchMyRecordData(currentNickname);
-  const {totalScore}=calculateMyTotals(userData);
-  renderLevelBox("page2LevelBox",totalScore);
-}
-
-window.validateAndNext=async()=>{
-  const n=document.getElementById("nickname").value.trim();
-  if(!n)return showToast("입력해주세요!");
-  try{
-    const isAdmin=await checkAdminNickname(n);
-    const valid=await checkValidNickname(n);
-    if(!isAdmin&&!valid)return showToast("유효하지 않음");
-    if(isAdmin&&!await requireAdminAuthentication())return;
-
-    currentNickname=n;
-    document.querySelectorAll(".page,.view-container").forEach(el=>el.classList.remove("active"));
-    await loadConfigFromFirebase();
-
-    if(isAdmin){
-      if(!isAdminAuthenticated())return showToast("관리자 Google 로그인이 필요합니다.");
-      document.getElementById("adminView").classList.add("active");
-      const l=appConfig.layout.basic;
-      if(!l)throw new Error("데이터가 없습니다.");
-      document.getElementById("gridRowsInput").value=l.rows;
-      document.getElementById("gridColsInput").value=l.cols;
-      window.renderAdminGrid("basic");
-    }else{
-      document.getElementById("displayNickname").textContent=n;
-      renderPage2Checkboxes();
-      document.getElementById("page2").classList.add("active");
-      await refreshPage2Level();
+    // A~Z 옵션 채우기
+    const letterSelect = document.getElementById("letterSelect");
+    for (let i = 0; i < 26; i++) {
+      const ch = String.fromCharCode(65 + i);
+      letterSelect.add(new Option(ch, ch));
     }
-  }catch(e){
-    console.error(e);
-    showToast(e.message);
-  }
-};
 
-function renderPage2Checkboxes(){
-  const b=document.getElementById("dynamicBasicContainer"),c=document.getElementById("dynamicConnectContainer");
-  if(!b||!c)return;
-  b.innerHTML="";c.innerHTML="";
-  const bl=appConfig.layout.basic,cl=appConfig.layout.connect;
-  if(!bl||!cl)throw new Error("config/layout 데이터가 없습니다.");
-  let bh="";
-  for(let r=1;r<=bl.rows;r++){
-    bh+="<div>";
-    for(let col=1;col<=bl.cols;col++){
-      const item=appConfig.items[`basic_${r}_${col}`];
-      bh+=item?`<input type="checkbox" id="item_${item.key}" class="custom-checkbox"><label for="item_${item.key}" class="custom-label">${item.emoji}</label>`:`<span style="display:inline-block;width:55px;height:45px"></span>`;
+    // 오늘 날짜 기본값 (KST 기준)
+    function toKstDateKey(date = new Date()) {
+      const parts = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "Asia/Seoul",
+        year: "numeric", month: "2-digit", day: "2-digit"
+      }).format(date);
+      return parts; // YYYY-MM-DD
     }
-    bh+="</div>";
-  }
-  b.innerHTML=bh;
 
-  let ch="";
-  for(let r=1;r<=cl.rows;r++){
-    ch+="<div>";
-    for(let col=1;col<=cl.cols;col++){
-      const item=appConfig.items[`connect_${r}_${col}`];
-      ch+=item?`<input type="checkbox" id="item_${item.key}" class="custom-checkbox"><label for="item_${item.key}" class="custom-label">${item.emoji}</label>`:`<span style="display:inline-block;width:55px;height:45px"></span>`;
-    }
-    ch+="</div>";
-  }
-  c.innerHTML=ch;
-}
+    const todayKey = toKstDateKey();
+    const filterDateInput = document.getElementById("filterDateInput");
+    const reportDateInput = document.getElementById("reportDateInput");
+    filterDateInput.value = todayKey;
+    reportDateInput.value = todayKey;
 
-let connectListExpanded=false;
-window.switchTab=type=>{
-  const b=document.getElementById("contentBasic"),c=document.getElementById("contentConnect"),controls=document.getElementById("connectListControls"),list=document.getElementById("connectNameList"),toggle=document.getElementById("connectListToggle");
-  if(type==="basic"){b.classList.add("show");c.classList.remove("show");controls.style.display="none";}
-  else{b.classList.remove("show");c.classList.add("show");controls.style.display="block";}
-  connectListExpanded=false;list.style.display="none";list.innerHTML="";toggle.textContent="펼치기";
-  resetFormInputs();
-};
+    const selectedDates = new Set([todayKey]);
+    let allMarkers = [];
+    let currentNickname = "";
+    let map = null;
+    let markerLayer = null;
+    let previewMarker = null;
+    let pendingMarker = null;
+    let unsubscribeMarkers = null;
 
-function resetFormInputs(){
-  document.querySelectorAll("#page2Form input[type='checkbox']").forEach(cb=>cb.checked=false);
-  const el=document.getElementById("connectInput");
-  if(el)el.value="";
-}
-
-function getCurrentTab(){return document.getElementById("tabBasic").checked?"basic":"connect";}
-
-window.submitData=async()=>{
-  if(!currentNickname)return showToast("등록되지 않았습니다.");
-  try{
-    if(getCurrentTab()==="basic"){
-      const items=Object.values(appConfig.items).filter(i=>i.tab==="basic");
-      const checked=items.filter(i=>document.getElementById(`item_${i.key}`)?.checked);
-      if(!checked.length)return showToast("항목을 입력해주세요.");
-
-      await runTransaction(ref(db,`userRecords/${currentNickname}/basic`),current=>{
-        const next=current||{};
-        checked.forEach(i=>{next[i.key]=(Number(next[i.key])||0)+1;});
-        return next;
-      });
-    }else{
-      const name=document.getElementById("connectInput")?.value.trim()||"";
-      if(!name)return showToast("대상을 입력해주세요.");
-      const items=Object.values(appConfig.items).filter(i=>i.tab==="connect");
-      const checked=items.filter(i=>document.getElementById(`item_${i.key}`)?.checked);
-      if(!checked.length)return showToast("항목을 입력해주세요.");
-
-      const key=sanitizeKey(name);
-      await runTransaction(ref(db,`userRecords/${currentNickname}/connect/${key}`),current=>{
-        const next=current||{connectName:name};
-        next.connectName=name;
-        checked.forEach(i=>{next[i.key]=(Number(next[i.key])||0)+1;});
-        return next;
+    function renderDateChips() {
+      const wrap = document.getElementById("dateChips");
+      wrap.innerHTML = "";
+      [...selectedDates].sort().forEach((d) => {
+        const chip = document.createElement("span");
+        chip.className = "date-chip";
+        chip.innerHTML = `${d} <button type="button" aria-label="삭제">×</button>`;
+        chip.querySelector("button").addEventListener("click", () => {
+          selectedDates.delete(d);
+          renderDateChips();
+          renderFilteredMarkers();
+        });
+        wrap.appendChild(chip);
       });
     }
-    showToast("저장","success");
-    resetFormInputs();
-    document.getElementById("tabBasic").checked=true;
-    switchTab("basic");
-    await refreshPage2Level();
-  }catch(e){
-    console.error(e);
-    showToast(e.message,"error");
-  }
-};
+    renderDateChips();
 
-window.backToInputPage=async()=>{
-  document.querySelectorAll(".page,.view-container").forEach(el=>el.classList.remove("active"));
-  document.getElementById("page2").classList.add("active");
-  await refreshPage2Level();
-};
-
-window.openScorePage=async()=>{
-  const input=document.getElementById("nickname").value.trim();
-  if(!currentNickname){
-    if(!input)return showToast("입력해주세요!");
-    try{
-      const ok=await checkValidNickname(input);
-      if(!ok)return showToast("유효하지 않음");
-      currentNickname=input;
-    }catch(e){
-      showToast("확인 중 오류가 발생했습니다.");
-      return;
-    }
-  }
-  document.querySelectorAll(".page,.view-container").forEach(el=>el.classList.remove("active"));
-  document.getElementById("scorePage").classList.add("active");
-  const title=document.getElementById("scoreTitle");
-  title.style.display="block";
-  title.textContent=currentNickname;
-  await loadScores();
-};
-
-async function loadScores(){
-  const loading=document.getElementById("scoreLoading"),errorBox=document.getElementById("scoreError"),
-        itemWrapper=document.getElementById("itemScoreWrapper"),connectWrapper=document.getElementById("connectScoreWrapper"),
-        itemBody=document.getElementById("itemScoreBody"),connectBody=document.getElementById("connectScoreBody"),
-        scoreLevelBox=document.getElementById("scoreLevelBox");
-
-  if(loading)loading.style.display="block";
-  if(errorBox)errorBox.style.display="none";
-  if(scoreLevelBox)scoreLevelBox.style.display="none";
-  [itemWrapper,connectWrapper].forEach(e=>{if(e)e.style.display="none";});
-  [itemBody,connectBody].forEach(e=>{if(e)e.innerHTML="";});
-
-  try{
-    await loadConfigFromFirebase();
-    const userData=await fetchMyRecordData(currentNickname);
-    const {counts,connectTotals,totalScore}=calculateMyTotals(userData);
-
-    renderLevelBox("scoreLevelBox",totalScore);
-
-    Object.values(appConfig.items).forEach(i=>{
-      const cnt=counts[i.key]||0;
-      const sc=cnt*Number(i.score||0);
-      const tr=document.createElement("tr");
-      tr.innerHTML=`<td>${escapeHtml(i.emoji)} ${escapeHtml(i.title||"")}</td><td class="score-number">${cnt.toLocaleString()}</td><td class="score-number">${sc.toLocaleString()}</td>`;
-      itemBody.appendChild(tr);
-    });
-    const totalEl=document.getElementById("itemScoreTotal");
-    if(totalEl)totalEl.textContent=totalScore.toLocaleString();
-
-    const connectItems=Object.values(appConfig.items).filter(i=>i.tab==="connect");
-    const ch=document.getElementById("connectScoreHeaderTr");
-    if(ch){
-      ch.innerHTML="<th>👥</th>";
-      connectItems.forEach(i=>ch.innerHTML+=`<th>${escapeHtml(i.emoji)}</th>`);
-    }
-    Object.keys(connectTotals).sort((a,b)=>a.localeCompare(b,"ko")).forEach(name=>{
-      const tr=document.createElement("tr");
-      tr.innerHTML=`<td>${escapeHtml(name)}</td>${connectItems.map(i=>`<td>${(connectTotals[name][i.key]||0).toLocaleString()}</td>`).join("")}`;
-      connectBody.appendChild(tr);
+    document.getElementById("addDateBtn").addEventListener("click", () => {
+      const val = filterDateInput.value;
+      if (!val) return;
+      selectedDates.add(val);
+      renderDateChips();
+      renderFilteredMarkers();
     });
 
-    if(loading)loading.style.display="none";
-    if(itemWrapper)itemWrapper.style.display="block";
-    if(connectWrapper)connectWrapper.style.display="block";
-  }catch(e){
-    console.error(e);
-    if(loading)loading.style.display="none";
-    if(errorBox){errorBox.style.display="block";errorBox.textContent=e.message;}
-  }
-}
-
-window.switchAdminTab=function(tab){
-  if(!isAdminAuthenticated())return showToast("관리자 Google 로그인이 필요합니다.");
-  currentAdminTab=tab;
-  document.getElementById("adminTabBasic").classList.toggle("active",tab==="basic");
-  document.getElementById("adminTabConnect").classList.toggle("active",tab==="connect");
-  const l=appConfig.layout[tab];
-  if(!l)return showToast(`config/layout/${tab}`);
-  document.getElementById("gridRowsInput").value=l.rows;
-  document.getElementById("gridColsInput").value=l.cols;
-  window.renderAdminGrid(tab);
-};
-
-window.renderAdminGrid=function(tab){
-  const container=document.getElementById("adminGrid"),layout=appConfig.layout[tab];
-  if(!layout){container.innerHTML="설정이 없습니다.";return;}
-  const rows=Number(layout.rows),cols=Number(layout.cols);
-  container.style.gridTemplateColumns=`repeat(${cols},1fr)`;
-  container.innerHTML="";
-  for(let i=0;i<rows*cols;i++){
-    const r=Math.floor(i/cols)+1,c=i%cols+1,key=`${tab}_${r}_${c}`,item=appConfig.items[key],btn=document.createElement("button");
-    btn.className="admin-slot-btn"+(item?" exist":"");
-    btn.innerHTML=item?`<div>${escapeHtml(item.emoji)}</div><span>${escapeHtml(item.title||key)}</span>`:`<div>➕</div><span>${r}행 ${c}열</span>`;
-    btn.onclick=()=>window.openSlotModal(key,tab);
-    container.appendChild(btn);
-  }
-};
-
-window.updateGridSize=async()=>{
-  if(!isAdminAuthenticated())return showToast("관리자 Google 로그인이 필요합니다.");
-  const rows=parseInt(document.getElementById("gridRowsInput").value),cols=parseInt(document.getElementById("gridColsInput").value);
-  if(!rows||!cols||rows<1||cols<1)return showToast("행과 열을 올바르게 입력해주세요.");
-  appConfig.layout[currentAdminTab]={rows,cols};
-  await set(ref(db,"config/layout"),appConfig.layout);
-  window.renderAdminGrid(currentAdminTab);
-};
-
-window.openSlotModal=(key,tab)=>{
-  if(!isAdminAuthenticated())return showToast("관리자 Google 로그인이 필요합니다.");
-  document.getElementById("slotTab").value=tab;
-  document.getElementById("slotKeyInput").value=key;
-  const item=appConfig.items[key];
-  document.getElementById("slotEmoji").value=item?.emoji||"";
-  document.getElementById("slotTitle").value=item?.title||"";
-  document.getElementById("slotScore").value=item?.score??"";
-  document.getElementById("slotModal").style.display="flex";
-};
-
-window.closeModal=id=>document.getElementById(id).style.display="none";
-
-window.saveSlotConfig=async()=>{
-  if(!isAdminAuthenticated())return showToast("관리자 Google 로그인이 필요합니다.");
-  const tab=document.getElementById("slotTab").value,key=document.getElementById("slotKeyInput").value,
-        emoji=document.getElementById("slotEmoji").value.trim(),title=document.getElementById("slotTitle").value.trim(),
-        score=parseFloat(document.getElementById("slotScore").value);
-  if(!emoji)return showToast("이모지를 입력해주세요.");
-  if(!Number.isFinite(score))return showToast("기본 점수를 입력해주세요.");
-  appConfig.items[key]={key,title,emoji,score,tab};
-  await set(ref(db,"config/items"),appConfig.items);
-  closeModal("slotModal");
-  renderAdminGrid(tab);
-  showToast("설정이 저장되었습니다.");
-};
-
-window.showToast=function(message,type="info",duration=2500){
-  const c=document.getElementById("toastContainer");
-  if(!c)return;
-  const t=document.createElement("div");
-  t.className=`custom-toast ${type}`;
-  t.textContent=message;
-  c.appendChild(t);
-  requestAnimationFrame(()=>t.classList.add("show"));
-  setTimeout(()=>{t.classList.remove("show");setTimeout(()=>t.remove(),250);},duration);
-};
-
-window.toggleConnectList=async()=>{
-  const list=document.getElementById("connectNameList"),toggle=document.getElementById("connectListToggle");
-  connectListExpanded=!connectListExpanded;
-  if(!connectListExpanded){list.style.display="none";toggle.textContent="펼치기";return;}
-  toggle.textContent="접기";
-  list.style.display="block";
-  list.textContent="불러오는 중...";
-  try{
-    const snap=await get(ref(db,`userRecords/${currentNickname}/connect`)),names=new Set();
-    if(snap.exists()){
-      Object.values(snap.val()).forEach(entry=>{
-        const name=entry?.connectName;
-        if(typeof name==="string"&&name.trim())names.add(name.trim());
-      });
-    }
-    if(!connectListExpanded)return;
-    list.innerHTML="";
-    if(!names.size){list.textContent="이전 데이터가 없습니다.";return;}
-    [...names].sort((a,b)=>a.localeCompare(b,"ko")).forEach(name=>{
-      const item=document.createElement("div");
-      item.textContent=name;
-      item.style.cssText="padding:6px;cursor:pointer";
-      item.onclick=()=>{
-        document.getElementById("connectInput").value=name;
-        connectListExpanded=false;
-        list.style.display="none";
-        toggle.textContent="펼치기";
+    function initMapOnce() {
+      if (map) return;
+      map = L.map("map").setView([35.1595, 126.8526], 12);
+      const layers = {
+        satellite: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 20 }),
+        normal: L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 20 })
       };
-      list.appendChild(item);
+      let currentLayer = layers.satellite.addTo(map);
+      document.getElementById("layerSelect").addEventListener("change", (e) => {
+        map.removeLayer(currentLayer);
+        currentLayer = layers[e.target.value].addTo(map);
+      });
+
+      markerLayer = L.layerGroup().addTo(map);
+
+      map.on("click", async (e) => {
+        const { lat, lng } = e.latlng;
+        const letter = letterSelect.value;
+        const colorSelect = document.getElementById("colorSelect");
+        const color = colorSelect.value;
+        const colorName = colorSelect.options[colorSelect.selectedIndex].dataset.name;
+
+        setStatus("주소 조회 중...");
+        const address = await reverseGeocodeRoad(lat, lng);
+
+        if (previewMarker) map.removeLayer(previewMarker);
+        previewMarker = L.marker([lat, lng], { icon: createAlphaIcon(letter, color) }).addTo(map);
+
+        pendingMarker = { lat, lng, letter, color, colorName, address };
+        document.getElementById("confirmQuestion").textContent = `"${address}"에 등록하시겠습니까?`;
+        document.getElementById("confirmNick").textContent = currentNickname;
+        document.getElementById("confirmBadge").textContent = `${letter} (${colorName})`;
+        document.getElementById("confirmModal").classList.add("open");
+        setStatus("확인 대기 중");
+      });
+    }
+
+    function createAlphaIcon(letter, hex) {
+      const textColor = (hex === "#FACC15" || hex === "#FFFFFF") ? "#0F172A" : "#FFFFFF";
+      return L.divIcon({
+        className: "",
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+        html: `<div class="alpha-marker" style="background:${hex};color:${textColor};">${letter}</div>`
+      });
+    }
+
+    function renderFilteredMarkers() {
+      if (!markerLayer) return;
+      markerLayer.clearLayers();
+
+      const filtered = allMarkers.filter((m) => selectedDates.has(m.dateKey));
+      filtered.forEach((m) => {
+        L.marker([m.lat, m.lng], { icon: createAlphaIcon(m.letter || "A", m.color || "#3B82F6") })
+          .addTo(markerLayer)
+          .bindPopup(`<b>${m.letter}</b> · ${m.nickname}<br>${m.address}<br><span style="color:#64748b;">${m.timestampText}</span>`);
+      });
+      setStatus(`선택 날짜 마커 ${filtered.length}건`);
+    }
+
+    // 입장 버튼 -> Google 로그인 및 이메일 검증
+    document.getElementById("enterBtn").addEventListener("click", async () => {
+      const nick = document.getElementById("nicknameInput").value.trim();
+      const errEl = document.getElementById("entryError");
+      if (!nick) {
+        errEl.textContent = "닉네임을 입력해 주세요.";
+        return;
+      }
+      errEl.textContent = "";
+      currentNickname = nick;
+      localStorage.setItem("map_nickname", nick);
+
+      try {
+        const cred = await signInWithPopup(auth, provider);
+        const email = (cred.user.email || "").toLowerCase();
+        if (email !== ALLOWED_EMAIL) {
+          await signOut(auth);
+          errEl.textContent = "choi.june.7@gmail.com 계정만 사용할 수 있습니다.";
+        }
+      } catch (e) {
+        errEl.textContent = "로그인 오류: " + e.message;
+      }
     });
-  }catch(e){
-    if(connectListExpanded)list.textContent="불러오지 못했습니다.";
-    console.error(e);
-  }
-};
-</script>
+
+    onAuthStateChanged(auth, (user) => {
+      const entryScreen = document.getElementById("entryScreen");
+      const appScreen = document.getElementById("appScreen");
+
+      if (user && (user.email || "").toLowerCase() === ALLOWED_EMAIL) {
+        currentNickname = currentNickname || localStorage.getItem("map_nickname") || "사용자";
+        document.getElementById("currentNickLabel").textContent = `닉네임: ${currentNickname}`;
+        entryScreen.style.display = "none";
+        appScreen.style.display = "flex";
+        initMapOnce();
+        setTimeout(() => map.invalidateSize(), 50);
+
+        if (unsubscribeMarkers) unsubscribeMarkers();
+        const q = query(markersCol, orderBy("createdAt", "asc"));
+        unsubscribeMarkers = onSnapshot(q, (snap) => {
+          allMarkers = snap.docs.map((doc) => {
+            const d = doc.data();
+            const dt = d.createdAt?.toDate ? d.createdAt.toDate() : null;
+            const dateKey = d.dateKey || (dt ? toKstDateKey(dt) : todayKey);
+            const timestampText = d.timestampText || (dt ? dt.toLocaleString("ko-KR") : "");
+            return { id: doc.id, ...d, dateKey, timestampText };
+          });
+          renderFilteredMarkers();
+          if (document.getElementById("reportModal").classList.contains("open")) {
+            renderReportTable(reportDateInput.value);
+          }
+        });
+      } else {
+        if (unsubscribeMarkers) {
+          unsubscribeMarkers();
+          unsubscribeMarkers = null;
+        }
+        appScreen.style.display = "none";
+        entryScreen.style.display = "flex";
+      }
+    });
+
+    document.getElementById("cancelConfirmBtn").addEventListener("click", () => {
+      document.getElementById("confirmModal").classList.remove("open");
+      if (previewMarker) { map.removeLayer(previewMarker); previewMarker = null; }
+      pendingMarker = null;
+      setStatus("취소됨");
+    });
+
+    document.getElementById("okConfirmBtn").addEventListener("click", async () => {
+      if (!pendingMarker) return;
+      const item = { ...pendingMarker };
+      document.getElementById("confirmModal").classList.remove("open");
+      if (previewMarker) { map.removeLayer(previewMarker); previewMarker = null; }
+      pendingMarker = null;
+
+      const now = new Date();
+      const dateKey = toKstDateKey(now);
+      const timestampText = new Intl.DateTimeFormat("ko-KR", {
+        timeZone: "Asia/Seoul",
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit",
+        hour12: false
+      }).format(now);
+
+      setStatus("저장 중...");
+      await addDoc(markersCol, {
+        nickname: currentNickname,
+        ownerEmail: ALLOWED_EMAIL,
+        letter: item.letter,
+        color: item.color,
+        address: item.address,
+        lat: item.lat,
+        lng: item.lng,
+        dateKey,
+        timestampText,
+        createdAt: serverTimestamp()
+      });
+
+      selectedDates.add(dateKey);
+      filterDateInput.value = dateKey;
+      renderDateChips();
+      setStatus("저장 완료");
+    });
+
+    function renderReportTable(dateKey) {
+      const tbody = document.getElementById("reportTableBody");
+      const rows = allMarkers.filter((m) => m.dateKey === dateKey);
+      document.getElementById("reportCount").textContent = `총 ${rows.length}건`;
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:#64748b;">해당 날짜에 등록된 데이터가 없습니다.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r) => `
+        <tr>
+          <td>${escapeHtml(r.timestampText)}</td>
+          <td>${escapeHtml(r.nickname)}</td>
+          <td>${escapeHtml(r.address)}</td>
+        </tr>
+      `).join("");
+    }
+
+    reportDateInput.addEventListener("change", (e) => renderReportTable(e.target.value));
+
+    // onclick 속성에서 호출할 수 있도록 전역 등록
+    window.openReportModal = function () {
+      const targetDate = reportDateInput.value || filterDateInput.value || todayKey;
+      reportDateInput.value = targetDate;
+      renderReportTable(targetDate);
+      document.getElementById("reportModal").classList.add("open");
+    };
+
+    window.closeReportModal = function () {
+      document.getElementById("reportModal").classList.remove("open");
+    };
+
+    async function reverseGeocodeRoad(lat, lng) {
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=ko&addressdetails=1&zoom=18`
+        );
+        const json = await res.json();
+        const a = json.address || {};
+        const district = a.borough || a.city_district || a.county || "";
+        const road = a.road || "";
+        const house = a.house_number || "";
+        const rawCity = a.city || a.state || "";
+        const prefix = (rawCity.includes("광주") || rawCity.includes("전라남도"))
+          ? "전남광주통합특별시"
+          : (rawCity || "전남광주통합특별시");
+        const built = [prefix, district, road, house].filter(Boolean).join(" ").trim();
+        if (built) return built;
+      } catch (e) {}
+      return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+    }
+
+    function setStatus(text) {
+      document.getElementById("status").textContent = text;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
 </body>
 </html>
