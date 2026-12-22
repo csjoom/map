@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>지도표시</title>
+  <title>가가호호</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@v10.3.1/ol.css">
   <style>
     html, body {
@@ -429,6 +429,15 @@
       </div>
     </div>
   </div>
+  <div id="deleteConfirmModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div id="deleteConfirmQuestion" class="modal-title">삭제하시겠습니까?</div>
+      <div class="modal-actions">
+        <button id="cancelDeleteBtn" class="btn-sm" type="button">취소</button>
+        <button id="okDeleteBtn" class="btn-danger" type="button" style="margin-top:0;padding:10px 16px;font-size:15px;">삭제</button>
+      </div>
+    </div>
+  </div>
   <div id="reportModal" class="modal-backdrop">
     <div class="modal-box wide">
       <div class="modal-title">지도표시 전체 현황</div>
@@ -515,6 +524,7 @@
     let previewSource = null;
     let popupOverlay = null;
     let pendingMarker = null;
+    let pendingDeleteMarkerId = null;
     let unsubscribeMarkers = null;
     const mapEl = document.getElementById("map");
     const fullscreenBtn = document.getElementById("fullscreenBtn");
@@ -523,6 +533,9 @@
     const popupCloserEl = document.getElementById("popupCloser");
     const modalBackdrops = [...document.querySelectorAll(".modal-backdrop")];
     const modalHomeParents = new Map(modalBackdrops.map((el) => [el, el.parentNode]));
+    const deleteConfirmModal = document.getElementById("deleteConfirmModal");
+    const cancelDeleteBtn = document.getElementById("cancelDeleteBtn");
+    const okDeleteBtn = document.getElementById("okDeleteBtn");
     const alertModal = document.getElementById("alertModal");
     const alertModalMessage = document.getElementById("alertModalMessage");
     const alertModalOkBtn = document.getElementById("alertModalOkBtn");
@@ -547,6 +560,32 @@
     alertModalOkBtn.addEventListener("click", closeAlertModal);
     alertModal.addEventListener("click", (e) => {
       if (e.target === alertModal) closeAlertModal();
+    });
+    function closeDeleteConfirmModal() {
+      pendingDeleteMarkerId = null;
+      deleteConfirmModal.classList.remove("open");
+    }
+    cancelDeleteBtn.addEventListener("click", closeDeleteConfirmModal);
+    deleteConfirmModal.addEventListener("click", (e) => {
+      if (e.target === deleteConfirmModal) closeDeleteConfirmModal();
+    });
+    okDeleteBtn.addEventListener("click", async () => {
+      const markerId = pendingDeleteMarkerId;
+      closeDeleteConfirmModal();
+      if (!markerId) return;
+      try {
+        setStatus("삭제 중...");
+        await remove(ref(db, `map_markers/${markerId}`));
+        sessionOwnedMarkerIds.delete(markerId);
+        localMarkers.delete(markerId);
+        allMarkers = allMarkers.filter((m) => m.id !== markerId);
+        renderFilteredMarkers();
+        closePopup();
+        setStatus("삭제 완료");
+      } catch (e) {
+        setStatus("삭제 실패");
+        showAlertModal("삭제 오류: ");
+      }
     });
     function syncFullscreenButton() {
       syncModalsWithFullscreen();
@@ -862,20 +901,9 @@
         showAlertModal("삭제 권한이 없습니다.");
         return;
       }
-      if (!confirm("이 마커를 삭제하시겠습니까?")) return;
-      try {
-        setStatus("삭제 중...");
-        await remove(ref(db, `map_markers/${markerId}`));
-        sessionOwnedMarkerIds.delete(markerId);
-        localMarkers.delete(markerId);
-        allMarkers = allMarkers.filter((m) => m.id !== markerId);
-        renderFilteredMarkers();
-        closePopup();
-        setStatus("삭제 완료");
-      } catch (e) {
-        setStatus("삭제 실패");
-        showAlertModal("삭제 오류: ");
-      }
+      pendingDeleteMarkerId = markerId;
+      syncModalsWithFullscreen();
+      deleteConfirmModal.classList.add("open");
     };
     const entryCodeModal = document.getElementById("entryCodeModal");
     const entryCodeModalInput = document.getElementById("entryCodeModalInput");
@@ -950,6 +978,10 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && alertModal.classList.contains("open")) {
         closeAlertModal();
+        return;
+      }
+      if (e.key === "Escape" && deleteConfirmModal.classList.contains("open")) {
+        closeDeleteConfirmModal();
         return;
       }
       if (e.key === "Escape" && entryCodeModal.classList.contains("open")) {
