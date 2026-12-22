@@ -368,7 +368,7 @@
   <!-- 입장코드 입력 모달 -->
   <div id="entryCodeModal" class="modal-backdrop">
     <div class="modal-box">
-      <div class="modal-title">입장</div>
+      <div class="modal-title"></div>
       <input id="entryCodeModalInput" class="modal-input" type="password" inputmode="numeric" placeholder="CODE" maxlength="20" />
       <div id="entryCodeModalError" class="error-msg"></div>
       <div class="modal-actions">
@@ -768,9 +768,9 @@
 
 
           popupContentEl.innerHTML =
-            `<div>[${nick}]</div>` +
-            `<div>[${address}]</div>` +
-            `<div>[${timestampText}]</div>` +
+            `<div>${nick}</div>` +
+            `<div>${address}</div>` +
+            `<div>${timestampText}</div>` +
             `${deleteBtnHtml}`;
           popupEl.style.display = "block";
           popupOverlay.setPosition(clickedFeature.getGeometry().getCoordinates());
