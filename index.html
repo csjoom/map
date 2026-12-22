@@ -234,8 +234,8 @@
       border: 1px solid #cbd5e1;
       bottom: 14px;
       left: -50px;
-      min-width: 200px;
-      max-width: 280px;
+      width: max-content;
+      white-space: nowrap;
       font-size: 13px;
       line-height: 1.55;
     }
@@ -292,12 +292,29 @@
       z-index: 10000;
     }
     .modal-box {
+      position: relative;
       width: 100%;
       max-width: 440px;
       background: #fff;
       border-radius: 12px;
       padding: 20px;
       box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+      text-align: center;
+    }
+    .modal-closer {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      border: none;
+      background: transparent;
+      color: #64748b;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+    .modal-closer:hover {
+      color: #0f172a;
     }
     .modal-box.wide {
       max-width: 760px;
@@ -310,12 +327,14 @@
       font-weight: 700;
       margin-bottom: 12px;
       line-height: 1.45;
+      text-align: center;
     }
     .modal-message {
       font-size: 15px;
       color: #0f172a;
       line-height: 1.5;
       word-break: break-word;
+      text-align: center;
     }
     .modal-input {
       width: 100%;
@@ -328,7 +347,7 @@
     }
     .modal-actions {
       display: flex;
-      justify-content: flex-end;
+      justify-content: center;
       gap: 8px;
       margin-top: 16px;
     }
@@ -338,6 +357,7 @@
     .report-controls {
       display: flex;
       align-items: center;
+      justify-content: center;
       gap: 10px;
       margin-bottom: 12px;
       flex-wrap: wrap;
@@ -355,7 +375,7 @@
     th, td {
       padding: 9px 12px;
       border-bottom: 1px solid #e2e8f0;
-      text-align: left;
+      text-align: center;
     }
     th {
       background: #f1f5f9;
@@ -377,6 +397,7 @@
   </section>
   <div id="entryCodeModal" class="modal-backdrop">
     <div class="modal-box">
+      <button id="closeEntryCodeBtn" class="modal-closer" type="button" aria-label="닫기">×</button>
       <input id="entryCodeModalInput" class="modal-input" type="password" inputmode="numeric" placeholder="CODE" maxlength="20" autocomplete="off" />
     </div>
   </div>
@@ -419,27 +440,25 @@
   </section>
   <div id="confirmModal" class="modal-backdrop">
     <div class="modal-box">
+      <button id="cancelConfirmBtn" class="modal-closer" type="button" aria-label="닫기">×</button>
       <div id="confirmQuestion" class="modal-title"></div>
-      <div style="font-size:13px;color:#475569;background:#f1f5f9;padding:10px 12px;border-radius:8px;">
-        닉네임: <b id="confirmNick"></b> / 색상: <b id="confirmBadge"></b>
-      </div>
       <div class="modal-actions">
-        <button id="cancelConfirmBtn" class="btn-sm" type="button">취소</button>
         <button id="okConfirmBtn" class="primary-btn" type="button">등록</button>
       </div>
     </div>
   </div>
   <div id="deleteConfirmModal" class="modal-backdrop">
     <div class="modal-box">
+      <button id="cancelDeleteBtn" class="modal-closer" type="button" aria-label="닫기">×</button>
       <div id="deleteConfirmQuestion" class="modal-title">삭제하시겠습니까?</div>
       <div class="modal-actions">
-        <button id="cancelDeleteBtn" class="btn-sm" type="button">취소</button>
         <button id="okDeleteBtn" class="btn-danger" type="button" style="margin-top:0;padding:10px 16px;font-size:15px;">삭제</button>
       </div>
     </div>
   </div>
   <div id="reportModal" class="modal-backdrop">
     <div class="modal-box wide">
+      <button class="modal-closer" type="button" aria-label="닫기" onclick="closeReportModal()">×</button>
       <div class="modal-title">지도표시 전체 현황</div>
       <div class="report-controls">
         <label><b>조회 날짜:</b> <input id="reportDateInput" type="date" /></label>
@@ -465,6 +484,7 @@
   </div>
   <div id="alertModal" class="modal-backdrop">
     <div class="modal-box">
+      <button id="closeAlertBtn" class="modal-closer" type="button" aria-label="닫기">×</button>
       <div id="alertModalMessage" class="modal-message"></div>
       <div class="modal-actions">
         <button id="alertModalOkBtn" class="primary-btn" type="button">확인</button>
@@ -539,6 +559,8 @@
     const alertModal = document.getElementById("alertModal");
     const alertModalMessage = document.getElementById("alertModalMessage");
     const alertModalOkBtn = document.getElementById("alertModalOkBtn");
+    const closeAlertBtn = document.getElementById("closeAlertBtn");
+    const closeEntryCodeBtn = document.getElementById("closeEntryCodeBtn");
     function syncModalsWithFullscreen() {
       const host = document.fullscreenElement || document.body;
       modalBackdrops.forEach((modal) => {
@@ -558,6 +580,7 @@
       alertModal.classList.remove("open");
     }
     alertModalOkBtn.addEventListener("click", closeAlertModal);
+    closeAlertBtn.addEventListener("click", closeAlertModal);
     alertModal.addEventListener("click", (e) => {
       if (e.target === alertModal) closeAlertModal();
     });
@@ -792,8 +815,6 @@
         previewSource.addFeature(previewFeature);
         pendingMarker = { lat, lng, color, colorName, address };
         document.getElementById("confirmQuestion").textContent = `"${address}"에 등록하시겠습니까?`;
-        document.getElementById("confirmNick").textContent = currentNickname;
-        document.getElementById("confirmBadge").textContent = colorName;
         syncModalsWithFullscreen();
         document.getElementById("confirmModal").classList.add("open");
         setStatus("확인 대기 중");
@@ -968,6 +989,10 @@
     entryCodeModalInput.addEventListener("input", () => {
       clearTimeout(entryCheckTimer);
       entryCheckTimer = setTimeout(checkAutoEntryCode, 120);
+    });
+    closeEntryCodeBtn.addEventListener("click", () => {
+      clearTimeout(entryCheckTimer);
+      entryCodeModal.classList.remove("open");
     });
     entryCodeModal.addEventListener("click", (e) => {
       if (e.target === entryCodeModal) {
