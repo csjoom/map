@@ -371,6 +371,24 @@
       background: #fff;
       box-sizing: border-box;
     }
+    /* 입장 모달만 위쪽에 배치 */
+    #entryCodeModal.open {
+      align-items: flex-start;
+      padding-top: 12vh;
+    }
+    /* 입장 모달 박스 너비 확장 */
+    #entryCodeModal .modal-box {
+      width: min(440px, calc(100vw - 32px));
+      min-width: 340px;
+    }
+    /* 색상 + 날짜가 한 줄에서 안 잘리도록 비율 조정 */
+    #entryCodeModal .entry-code-options select {
+      flex: 0 0 110px;
+    }
+    #entryCodeModal .entry-code-options input[type="date"] {
+      flex: 1 1 auto;
+      min-width: 155px;
+    }
     .modal-actions {
       display: flex;
       justify-content: center;
