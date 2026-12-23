@@ -291,23 +291,21 @@
     #alertModal {
       z-index: 10000;
     }
-.modal-box {
-  position: relative;
-  width: fit-content;
-  min-width: 240px;
-  max-width: calc(100vw - 32px);
-  background: #fff;
-  border-radius: 12px;
-  padding: 36px 28px 20px;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
-  text-align: center;
-}
-
-.modal-title,
-.modal-message {
-  white-space: nowrap;
-}
-
+    .modal-box {
+      position: relative;
+      width: fit-content;
+      min-width: 240px;
+      max-width: calc(100vw - 32px);
+      background: #fff;
+      border-radius: 12px;
+      padding: 36px 28px 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+      text-align: center;
+    }
+    .modal-title,
+    .modal-message {
+      white-space: nowrap;
+    }
     .modal-closer {
       position: absolute;
       top: 10px;
@@ -371,17 +369,14 @@
       background: #fff;
       box-sizing: border-box;
     }
-    /* 입장 모달만 위쪽에 배치 */
     #entryCodeModal.open {
       align-items: flex-start;
       padding-top: 12vh;
     }
-    /* 입장 모달 박스 너비 확장 */
     #entryCodeModal .modal-box {
       width: min(440px, calc(100vw - 32px));
       min-width: 340px;
     }
-    /* 색상 + 날짜가 한 줄에서 안 잘리도록 비율 조정 */
     #entryCodeModal .entry-code-options select {
       flex: 0 0 110px;
     }
@@ -582,6 +577,7 @@
       document.getElementById("nicknameInput").value = savedNick;
     }
     const selectedDates = new Set([todayKey]);
+    let teamSelectedDate = todayKey;
     const sessionOwnedMarkerIds = new Set();
     let allMarkers = [];
     const localMarkers = new Map();
@@ -879,27 +875,28 @@
       });
       renderFilteredMarkers();
     }
-    
-function renderFilteredMarkers() {
-  if (!map || !markerSource) return;
-  markerSource.clear();
-  const filtered = allMarkers.filter((m) => selectedDates.has(m.dateKey));
-  filtered.forEach((m) => {
-    const coord = ol.proj.fromLonLat([Number(m.lng), Number(m.lat)]);
-    const feature = new ol.Feature({
-      geometry: new ol.geom.Point(coord),
-      markerData: m
-    });
-    feature.setStyle(createPinStyle(m.color || "#3B82F6"));
-    markerSource.addFeature(feature);
-  });
-  if (isAdmin) {
-    setStatus(`선택 날짜 마커 ${filtered.length}건`);
-  } else {
-    setStatus("");
-  }
-}
-
+    function renderFilteredMarkers() {
+      if (!map || !markerSource) return;
+      markerSource.clear();
+      const activeDates = isAdmin
+        ? selectedDates
+        : new Set([teamSelectedDate || entryDateInput.value || todayKey]);
+      const filtered = allMarkers.filter((m) => activeDates.has(m.dateKey));
+      filtered.forEach((m) => {
+        const coord = ol.proj.fromLonLat([Number(m.lng), Number(m.lat)]);
+        const feature = new ol.Feature({
+          geometry: new ol.geom.Point(coord),
+          markerData: m
+        });
+        feature.setStyle(createPinStyle(m.color || "#3B82F6"));
+        markerSource.addFeature(feature);
+      });
+      if (isAdmin) {
+        setStatus(`선택 날짜 마커 ${filtered.length}건`);
+      } else {
+        setStatus("");
+      }
+    }
     const searchInput = document.getElementById("searchInput");
     const searchBtn = document.getElementById("searchBtn");
     const searchResultsEl = document.getElementById("searchResults");
@@ -1008,6 +1005,7 @@ function renderFilteredMarkers() {
       entryCodeModal.classList.remove("open");
       localStorage.setItem("map_nickname", currentNickname);
       if (entryDateInput.value) {
+        teamSelectedDate = entryDateInput.value;
         filterDateInput.value = entryDateInput.value;
         selectedDates.clear();
         selectedDates.add(entryDateInput.value);
@@ -1173,9 +1171,11 @@ function renderFilteredMarkers() {
         localMarkers.set(pushedRef.key, localEntry);
         allMarkers = mergeWithLocal(allMarkers);
         if (previewSource) previewSource.clear();
-        selectedDates.add(dateKey);
-        filterDateInput.value = dateKey;
-        renderDateChips();
+        if (isAdmin) {
+          selectedDates.add(dateKey);
+          filterDateInput.value = dateKey;
+          renderDateChips();
+        }
         renderFilteredMarkers();
         setStatus("저장 완료");
       } catch (e) {
