@@ -881,12 +881,9 @@
     }
     
 function renderFilteredMarkers() {
+function renderFilteredMarkers() {
   if (!map || !markerSource) return;
   markerSource.clear();
-  if (!isAdmin) {
-    setStatus("");
-    return;
-  }
   const filtered = allMarkers.filter((m) => selectedDates.has(m.dateKey));
   filtered.forEach((m) => {
     const coord = ol.proj.fromLonLat([Number(m.lng), Number(m.lat)]);
@@ -897,8 +894,13 @@ function renderFilteredMarkers() {
     feature.setStyle(createPinStyle(m.color || "#3B82F6"));
     markerSource.addFeature(feature);
   });
-  setStatus(`선택 날짜 마커 ${filtered.length}건`);
+  if (isAdmin) {
+    setStatus(`선택 날짜 마커 ${filtered.length}건`);
+  } else {
+    setStatus("");
+  }
 }
+
     const searchInput = document.getElementById("searchInput");
     const searchBtn = document.getElementById("searchBtn");
     const searchResultsEl = document.getElementById("searchResults");
