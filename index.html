@@ -881,7 +881,6 @@
     }
     
 function renderFilteredMarkers() {
-function renderFilteredMarkers() {
   if (!map || !markerSource) return;
   markerSource.clear();
   const filtered = allMarkers.filter((m) => selectedDates.has(m.dateKey));
