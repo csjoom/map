@@ -501,12 +501,14 @@
       <div class="report-controls">
         <label><b>조회 날짜:</b> <input id="reportDateInput" type="date" /></label>
         <button id="showAllDatesBtn" class="btn-sm" type="button">전체 날짜 보기</button>
+        <button id="deleteSelectedReportBtn" class="btn-danger" type="button" style="margin-top:0;">선택 삭제</button>
         <span id="reportCount" style="font-size:13px;color:#475569;"></span>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
+              <th><input id="reportSelectAll" type="checkbox" aria-label="전체 선택" /></th>
               <th>등록한 시점</th>
               <th>닉네임</th>
               <th>주소</th>
@@ -569,6 +571,8 @@
     const addDateBtn = document.getElementById("addDateBtn");
     const dateChipsEl = document.getElementById("dateChips");
     const reportDateInput = document.getElementById("reportDateInput");
+    const reportSelectAll = document.getElementById("reportSelectAll");
+    const deleteSelectedReportBtn = document.getElementById("deleteSelectedReportBtn");
     entryDateInput.value = todayKey;
     filterDateInput.value = todayKey;
     reportDateInput.value = todayKey;
@@ -581,6 +585,7 @@
     const sessionOwnedMarkerIds = new Set();
     let allMarkers = [];
     const localMarkers = new Map();
+    const selectedReportIds = new Set();
     let currentNickname = "";
     let isAdmin = false;
     let showAllReportDates = false;
@@ -1118,6 +1123,7 @@
         const targetDate = reportDateInput.value || filterDateInput.value || todayKey;
         reportDateInput.value = targetDate;
         showAllReportDates = false;
+        selectedReportIds.clear();
         renderReportTable(targetDate, false);
         syncModalsWithFullscreen();
         document.getElementById("reportModal").classList.add("open");
@@ -1192,23 +1198,70 @@
         ? `전체 총 ${rows.length}건`
         : `총 ${rows.length}건`;
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:#64748b;">등록된 데이터가 없습니다.</td></tr>`;
+        reportSelectAll.checked = false;
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:#64748b;">등록된 데이터가 없습니다.</td></tr>`;
         return;
       }
       tbody.innerHTML = rows.map((r) => `
         <tr>
+          <td><input type="checkbox" class="report-row-check" data-id="${escapeHtml(r.id)}" ${selectedReportIds.has(r.id) ? "checked" : ""} /></td>
           <td>${escapeHtml(r.timestampText)}</td>
           <td>${escapeHtml(r.nickname)}</td>
           <td>${escapeHtml(r.address)}</td>
         </tr>
       `).join("");
+      const rowChecks = [...tbody.querySelectorAll(".report-row-check")];
+      reportSelectAll.checked = rowChecks.length > 0 && rowChecks.every((cb) => cb.checked);
+      rowChecks.forEach((cb) => {
+        cb.addEventListener("change", (e) => {
+          const id = e.target.dataset.id;
+          if (e.target.checked) selectedReportIds.add(id);
+          else selectedReportIds.delete(id);
+          reportSelectAll.checked = rowChecks.length > 0 && rowChecks.every((c) => c.checked);
+        });
+      });
     }
+    reportSelectAll.addEventListener("change", (e) => {
+      const tbody = document.getElementById("reportTableBody");
+      const rowChecks = [...tbody.querySelectorAll(".report-row-check")];
+      rowChecks.forEach((cb) => {
+        cb.checked = e.target.checked;
+        const id = cb.dataset.id;
+        if (e.target.checked) selectedReportIds.add(id);
+        else selectedReportIds.delete(id);
+      });
+    });
+    deleteSelectedReportBtn.addEventListener("click", async () => {
+      const ids = [...selectedReportIds];
+      if (!ids.length) {
+        showAlertModal("삭제할 항목을 선택해 주세요.");
+        return;
+      }
+      try {
+        setStatus("삭제 중...");
+        await Promise.all(ids.map((id) => remove(ref(db, `map_markers/${id}`))));
+        ids.forEach((id) => {
+          sessionOwnedMarkerIds.delete(id);
+          localMarkers.delete(id);
+          selectedReportIds.delete(id);
+        });
+        allMarkers = allMarkers.filter((m) => !ids.includes(m.id));
+        renderFilteredMarkers();
+        renderReportTable(reportDateInput.value, showAllReportDates);
+        setStatus("삭제 완료");
+      } catch (e) {
+        setStatus("삭제 실패");
+        showAlertModal("삭제 오류: ");
+      }
+    });
     reportDateInput.addEventListener("change", (e) => {
       showAllReportDates = false;
+      selectedReportIds.clear();
       renderReportTable(e.target.value, false);
     });
     document.getElementById("showAllDatesBtn").addEventListener("click", () => {
       showAllReportDates = true;
+      selectedReportIds.clear();
       renderReportTable(reportDateInput.value, true);
     });
     async function reverseGeocodeRoad(lat, lng) {
