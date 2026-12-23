@@ -354,6 +354,23 @@
       font-size: 15px;
       text-align: center;
     }
+    .entry-code-options {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      align-items: center;
+    }
+    .entry-code-options select,
+    .entry-code-options input[type="date"] {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      border: 1px solid #94a3b8;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      box-sizing: border-box;
+    }
     .modal-actions {
       display: flex;
       justify-content: center;
@@ -408,17 +425,8 @@
     <div class="modal-box">
       <button id="closeEntryCodeBtn" class="modal-closer" type="button" aria-label="닫기">×</button>
       <input id="entryCodeModalInput" class="modal-input" type="password" inputmode="numeric" placeholder="CODE" maxlength="20" autocomplete="off" />
-    </div>
-  </div>
-  <section id="appScreen">
-    <div id="topbar">
-      <div class="search-group">
-        <input id="searchInput" type="text" placeholder="주소 검색" />
-        <button id="searchBtn" class="btn-sm" type="button">검색</button>
-        <div id="searchResults"></div>
-      </div>
-      <label>
-        <select id="colorSelect">
+      <div class="entry-code-options">
+        <select id="entryColorSelect">
           <option value="#EF4444" data-name="빨강">빨강</option>
           <option value="#F97316" data-name="주황">주황</option>
           <option value="#FACC15" data-name="노랑">노랑</option>
@@ -429,8 +437,18 @@
           <option value="#FFFFFF" data-name="흰색">흰색</option>
           <option value="#111827" data-name="검정색">검정색</option>
         </select>
-      </label>
-      <label>
+        <input id="entryDateInput" type="date" />
+      </div>
+    </div>
+  </div>
+  <section id="appScreen">
+    <div id="topbar">
+      <div class="search-group">
+        <input id="searchInput" type="text" placeholder="주소 검색" />
+        <button id="searchBtn" class="btn-sm" type="button">검색</button>
+        <div id="searchResults"></div>
+      </div>
+      <label id="filterDateLabel">
         <input id="filterDateInput" type="date" />
       </label>
       <button id="addDateBtn" class="btn-sm" type="button">날짜 추가</button>
@@ -531,8 +549,14 @@
       }).format(date);
     }
     const todayKey = toKstDateKey();
+    const entryColorSelect = document.getElementById("entryColorSelect");
+    const entryDateInput = document.getElementById("entryDateInput");
+    const filterDateLabel = document.getElementById("filterDateLabel");
     const filterDateInput = document.getElementById("filterDateInput");
+    const addDateBtn = document.getElementById("addDateBtn");
+    const dateChipsEl = document.getElementById("dateChips");
     const reportDateInput = document.getElementById("reportDateInput");
+    entryDateInput.value = todayKey;
     filterDateInput.value = todayKey;
     reportDateInput.value = todayKey;
     const savedNick = localStorage.getItem("map_nickname");
@@ -568,6 +592,13 @@
     const alertModalOkBtn = document.getElementById("alertModalOkBtn");
     const closeAlertBtn = document.getElementById("closeAlertBtn");
     const closeEntryCodeBtn = document.getElementById("closeEntryCodeBtn");
+    function syncDateControlsVisibility() {
+      const display = isAdmin ? "" : "none";
+      if (filterDateLabel) filterDateLabel.style.display = display;
+      if (addDateBtn) addDateBtn.style.display = display;
+      if (dateChipsEl) dateChipsEl.style.display = display;
+    }
+    syncDateControlsVisibility();
     function syncModalsWithFullscreen() {
       const host = document.fullscreenElement || document.body;
       modalBackdrops.forEach((modal) => {
@@ -657,6 +688,7 @@
     }
     onAuthStateChanged(auth, async (user) => {
       isAdmin = await checkAdminByFirebaseRule(user);
+      syncDateControlsVisibility();
       renderFilteredMarkers();
     });
     function renderDateChips() {
@@ -667,6 +699,7 @@
         chip.className = "date-chip";
         chip.innerHTML = `${d} <button type="button" aria-label="삭제">×</button>`;
         chip.querySelector("button").addEventListener("click", () => {
+          if (!isAdmin) return;
           selectedDates.delete(d);
           renderDateChips();
           renderFilteredMarkers();
@@ -676,6 +709,7 @@
     }
     renderDateChips();
     document.getElementById("addDateBtn").addEventListener("click", () => {
+      if (!isAdmin) return;
       const val = filterDateInput.value;
       if (!val) return;
       selectedDates.add(val);
@@ -809,9 +843,8 @@
         }
         closePopup();
         const [lng, lat] = ol.proj.toLonLat(evt.coordinate);
-        const colorSelect = document.getElementById("colorSelect");
-        const color = colorSelect.value;
-        const colorName = colorSelect.options[colorSelect.selectedIndex].dataset.name;
+        const color = entryColorSelect.value;
+        const colorName = entryColorSelect.options[entryColorSelect.selectedIndex].dataset.name;
         setStatus("주소 조회 중...");
         const address = await reverseGeocodeRoad(lat, lng);
         previewSource.clear();
@@ -950,6 +983,13 @@
       isEnteringByCode = true;
       entryCodeModal.classList.remove("open");
       localStorage.setItem("map_nickname", currentNickname);
+      if (entryDateInput.value) {
+        filterDateInput.value = entryDateInput.value;
+        selectedDates.clear();
+        selectedDates.add(entryDateInput.value);
+        renderDateChips();
+      }
+      syncDateControlsVisibility();
       document.getElementById("entryScreen").style.display = "none";
       document.getElementById("appScreen").style.display = "flex";
       try {
@@ -989,6 +1029,7 @@
       currentNickname = nick;
       cachedEntryCode = null;
       entryCodeModalInput.value = "";
+      entryDateInput.value = filterDateInput.value || todayKey;
       syncModalsWithFullscreen();
       entryCodeModal.classList.add("open");
       setTimeout(() => entryCodeModalInput.focus(), 50);
@@ -1033,12 +1074,14 @@
         if (!allowed) {
           await signOut(auth);
           isAdmin = false;
+          syncDateControlsVisibility();
           const msg = "권한이 없습니다";
           if (errEl) errEl.textContent = msg;
           showAlertModal(msg);
           return;
         }
         isAdmin = true;
+        syncDateControlsVisibility();
         if (errEl) errEl.textContent = "";
         startRealtimeSync();
         const snap = await get(markersRef);
